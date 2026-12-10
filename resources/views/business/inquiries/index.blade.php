@@ -266,7 +266,7 @@
                                 <div class="small text-muted">Email Address:</div>
                                 <div>
                                     <a href="#" id="view_customer_email_link"
-                                        class="text-decoration-none text-dark fw-medium" id="view_customer_email"></a>
+                                        class="text-decoration-none text-dark fw-medium"><span id="view_customer_email"></span></a>
                                 </div>
                             </div>
                         </div>

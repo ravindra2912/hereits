@@ -336,36 +336,41 @@
         </div>
 
         <div class="col-lg-7">
-          <form id="contactInquiryForm" class="row g-4">
+          <form id="contactInquiryForm" class="row g-4" novalidate>
             @csrf
             <input type="hidden" name="inquiry_type" value="contact_us">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-uppercase text-muted ls-1">Full Name <span class="text-danger">*</span></label>
+              <label for="contact_name" class="form-label small fw-bold text-uppercase text-muted ls-1">Full Name <span class="text-danger">*</span></label>
               <input type="text" class="form-control form-control-modern" id="contact_name" name="name"
                 value="{{ auth()->check() ? trim(auth()->user()->first_name . ' ' . auth()->user()->last_name) : '' }}"
-                placeholder="John Doe" required>
+                placeholder="John Doe" minlength="2" maxlength="150" required>
+              <div class="invalid-feedback"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-uppercase text-muted ls-1">Contact Number <span class="text-danger">*</span></label>
+              <label for="contact_phone" class="form-label small fw-bold text-uppercase text-muted ls-1">Contact Number <span class="text-danger">*</span></label>
               <input type="tel" class="form-control form-control-modern" id="contact_phone" name="contact"
                 value="{{ auth()->check() ? auth()->user()->contact : '' }}"
-                placeholder="10-digit mobile number" required>
+                placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required>
+              <div class="invalid-feedback"></div>
             </div>
             <div class="col-12">
-              <label class="form-label small fw-bold text-uppercase text-muted ls-1">Email Address</label>
+              <label for="contact_email" class="form-label small fw-bold text-uppercase text-muted ls-1">Email Address</label>
               <input type="email" class="form-control form-control-modern" id="contact_email" name="email"
                 value="{{ auth()->check() ? auth()->user()->email : '' }}"
-                placeholder="john@example.com (optional)">
+                placeholder="john@example.com (optional)" maxlength="150">
+              <div class="invalid-feedback"></div>
             </div>
             <div class="col-12">
-              <label class="form-label small fw-bold text-uppercase text-muted ls-1">Subject</label>
+              <label for="contact_subject" class="form-label small fw-bold text-uppercase text-muted ls-1">Subject</label>
               <input type="text" class="form-control form-control-modern" id="contact_subject" name="subject"
-                placeholder="What is this regarding?">
+                placeholder="What is this regarding?" maxlength="255">
+              <div class="invalid-feedback"></div>
             </div>
             <div class="col-12">
-              <label class="form-label small fw-bold text-uppercase text-muted ls-1">Message</label>
+              <label for="contact_message" class="form-label small fw-bold text-uppercase text-muted ls-1">Message</label>
               <textarea class="form-control form-control-modern" id="contact_message" name="message" rows="4"
-                placeholder="How can we help you?"></textarea>
+                placeholder="How can we help you?" maxlength="2000"></textarea>
+              <div class="invalid-feedback"></div>
             </div>
             <div class="col-12 text-end d-flex justify-content-end align-items-center flex-wrap gap-2">
               <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm hover-lift" id="contactFormSubmitBtn">

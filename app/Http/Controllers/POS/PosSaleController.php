@@ -103,7 +103,7 @@ class PosSaleController extends Controller
 
         $rules = [
             'customer_name' => 'required|string|max:255',
-            'customer_contact' => 'required|string|max:20',
+            'customer_contact' => 'required|digits:10',
             'payment_method' => $request->payment_status === 'paid' ? 'required|in:cash,upi,card' : 'nullable|in:cash,upi,card',
             'order_type' => 'required|in:delivery,pickup,in_store',
             'payment_status' => 'required|in:paid,pending',
@@ -125,14 +125,14 @@ class PosSaleController extends Controller
             $rules['state'] = 'required|exists:states,id';
             $rules['city'] = 'required|string|max:100';
             $rules['address'] = 'required|string';
-            $rules['pincode'] = 'required|string|max:10';
+            $rules['pincode'] = 'required|digits:6';
             $rules['delivery_charge'] = 'nullable|numeric|min:0';
             $rules['discount'] = 'nullable|numeric|min:0';
         } else {
             $rules['state'] = 'nullable|string|max:100';
             $rules['city'] = 'nullable|string|max:100';
             $rules['address'] = 'nullable|string';
-            $rules['pincode'] = 'nullable|string|max:10';
+            $rules['pincode'] = 'nullable|digits:6';
             $rules['delivery_charge'] = 'nullable|numeric|min:0';
             $rules['discount'] = 'nullable|numeric|min:0';
         }

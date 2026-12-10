@@ -57,10 +57,10 @@ class AccountController extends Controller
             DB::beginTransaction();
             $rules = [
                 'profile' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
-                'first_name' => 'required',
-                'last_name' => 'required',
-                'email' => 'required|email|unique:users,email,' . $id,
-                'contact' => 'required|numeric|unique:users,contact,' . $id,
+                'first_name' => 'required|string|max:100',
+                'last_name' => 'required|string|max:100',
+                'email' => ['required', 'string', 'email:rfc', 'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', 'max:150', 'unique:users,email,' . $id],
+                'contact' => ['required', 'digits:10', 'unique:users,contact,' . $id],
                 'dob' => 'nullable|date',
                 'gender' => 'nullable',
             ];

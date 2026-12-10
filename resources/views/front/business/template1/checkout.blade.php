@@ -99,37 +99,55 @@
                     <h5 class="fw-bold mb-0">Shipping Details</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('place-order', $business->slug) }}" method="POST">
+                    <form action="{{ route('place-order', $business->slug) }}" method="POST" id="checkoutOrderForm">
                         @csrf
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-muted">Full Name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-modern" name="customer_name" required value="{{ auth()->check() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : '' }}">
+                                <input type="text" class="form-control form-control-modern @error('customer_name') is-invalid @enderror" name="customer_name" minlength="2" maxlength="255" required value="{{ old('customer_name', auth()->check() ? trim(auth()->user()->first_name . ' ' . auth()->user()->last_name) : '') }}">
+                                @error('customer_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-muted">Contact Number <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-modern" name="customer_contact" required value="{{ auth()->check() ? auth()->user()->contact : '' }}">
+                                <input type="tel" class="form-control form-control-modern numeric @error('customer_contact') is-invalid @enderror" name="customer_contact" id="checkout_customer_contact" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required value="{{ old('customer_contact', auth()->check() ? auth()->user()->contact : '') }}">
+                                @error('customer_contact')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-bold text-muted">Full Address <span class="text-danger">*</span></label>
-                                <textarea class="form-control form-control-modern" name="address" rows="3" required></textarea>
+                                <textarea class="form-control form-control-modern @error('address') is-invalid @enderror" name="address" rows="3" maxlength="1000" required>{{ old('address') }}</textarea>
+                                @error('address')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-muted">State <span class="text-danger">*</span></label>
-                                <select class="form-select form-control-modern" name="state" id="customer-state" required>
+                                <select class="form-select form-control-modern @error('state') is-invalid @enderror" name="state" id="customer-state" required>
                                     <option value="">Select State</option>
                                     @foreach(getStates() as $state)
-                                    <option value="{{ $state->id }}">{{ $state->name }}</option>
+                                    <option value="{{ $state->id }}" {{ old('state') == $state->id ? 'selected' : '' }}>{{ $state->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('state')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-muted">City <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-modern" name="city" required>
+                                <input type="text" class="form-control form-control-modern @error('city') is-invalid @enderror" name="city" maxlength="255" value="{{ old('city') }}" required>
+                                @error('city')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-muted">Pincode <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-modern" name="pincode" required>
+                                <input type="text" class="form-control form-control-modern numeric @error('pincode') is-invalid @enderror" name="pincode" id="checkout_pincode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit pincode" value="{{ old('pincode') }}" required>
+                                @error('pincode')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
 
                             <!-- Payment Method Selection -->
@@ -266,6 +284,30 @@
 
         // Initialize display on load
         updateDeliveryCharge();
+
+        // Client-side validation for contact number and pincode
+        $('#checkout_customer_contact').on('input', function() {
+            $(this).val($(this).val().replace(/\D/g, '').slice(0, 10));
+        });
+        $('#checkout_pincode').on('input', function() {
+            $(this).val($(this).val().replace(/\D/g, '').slice(0, 6));
+        });
+        $('#checkoutOrderForm').on('submit', function(e) {
+            const contact = $('#checkout_customer_contact').val().trim();
+            const pincode = $('#checkout_pincode').val().trim();
+            if (!/^[6-9]\d{9}$/.test(contact)) {
+                e.preventDefault();
+                toastr.error('Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.');
+                $('#checkout_customer_contact').focus();
+                return false;
+            }
+            if (!/^\d{6}$/.test(pincode)) {
+                e.preventDefault();
+                toastr.error('Please enter a valid 6-digit pincode.');
+                $('#checkout_pincode').focus();
+                return false;
+            }
+        });
     });
 </script>
 @endpush

@@ -74,7 +74,7 @@
                             <label for="regEmail">Email address</label>
                         </div>
                         <div class="form-floating mb-3">
-                            <input type="tel" name="contact" class="form-control rounded-3" id="regContact" placeholder="Contact Number" required>
+                            <input type="tel" name="contact" class="form-control rounded-3 numeric" id="regContact" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="Contact Number" required>
                             <label for="regContact">Contact Number</label>
                         </div>
                         <div class="form-floating mb-4">

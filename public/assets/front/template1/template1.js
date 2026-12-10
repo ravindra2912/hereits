@@ -32,6 +32,95 @@ $(document).ready(function () {
         } catch (e) {}
     }
 
+    const MOBILE_REGEX = /^[6-9]\d{9}$/;
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    function clearFormValidation($form) {
+        $form.find('.is-invalid').removeClass('is-invalid');
+        $form.find('.invalid-feedback').text('');
+    }
+
+    function applyFormFieldErrors($form, errors) {
+        let firstInvalid = null;
+        Object.keys(errors || {}).forEach(function (fieldName) {
+            const messages = errors[fieldName];
+            const msg = Array.isArray(messages) ? messages[0] : messages;
+            const $input = $form.find(`[name="${fieldName}"]`);
+            if ($input.length) {
+                $input.addClass('is-invalid');
+                const $feedback = $input.siblings('.invalid-feedback');
+                if ($feedback.length) {
+                    $feedback.text(msg);
+                }
+                if (!firstInvalid) {
+                    firstInvalid = $input;
+                }
+            }
+        });
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+    }
+
+    function validateInquiryPayload($form, payload) {
+        clearFormValidation($form);
+        const errors = {};
+
+        if (!payload.name) {
+            errors.name = 'Full name is required.';
+        } else if (payload.name.length < 2) {
+            errors.name = 'Full name must be at least 2 characters.';
+        } else if (payload.name.length > 150) {
+            errors.name = 'Full name must not exceed 150 characters.';
+        }
+
+        if (!payload.contact) {
+            errors.contact = 'Contact number is required.';
+        } else if (!MOBILE_REGEX.test(payload.contact)) {
+            errors.contact = 'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.';
+        }
+
+        if (payload.email) {
+            if (payload.email.length > 150) {
+                errors.email = 'Email address must not exceed 150 characters.';
+            } else if (!EMAIL_REGEX.test(payload.email)) {
+                errors.email = 'Please enter a valid email address (e.g. name@example.com).';
+            }
+        }
+
+        if (payload.subject && payload.subject.length > 255) {
+            errors.subject = 'Subject must not exceed 255 characters.';
+        }
+
+        if (payload.message && payload.message.length > 2000) {
+            errors.message = 'Message must not exceed 2000 characters.';
+        }
+
+        const errorKeys = Object.keys(errors);
+        if (errorKeys.length > 0) {
+            applyFormFieldErrors($form, errors);
+            const firstMsg = errors[errorKeys[0]];
+            toastr.error(firstMsg);
+            return firstMsg;
+        }
+
+        return null;
+    }
+
+    // Real-time numeric sanitization for storefront 10-digit mobile fields
+    $(document).on('input', '#inquiryContact, #contact_phone, #regContact', function () {
+        const sanitized = $(this).val().replace(/\D/g, '').slice(0, 10);
+        if ($(this).val() !== sanitized) {
+            $(this).val(sanitized);
+        }
+    });
+
+    // Clear inline validation state as the user edits inquiry inputs
+    $(document).on('input change', '#inquiryModalForm input, #inquiryModalForm textarea, #contactInquiryForm input, #contactInquiryForm textarea', function () {
+        $(this).removeClass('is-invalid');
+        $(this).siblings('.invalid-feedback').text('');
+    });
+
     // Open inquiry modal helper function
     window.openInquiryModal = function (type, sourceId = '', itemName = '', extraData = {}) {
         if (!checkInquiryLogin({ type, sourceId, itemName })) {
@@ -42,6 +131,7 @@ $(document).ready(function () {
         if (!$modal.length) return false;
 
         $('#inquiryModalAlert').addClass('d-none').text('');
+        clearFormValidation($('#inquiryModalForm'));
         $('#inquiryType').val(type || 'contact_us');
         $('#inquirySourceId').val(sourceId || '');
 
@@ -150,6 +240,12 @@ $(document).ready(function () {
             source_id: $('#inquirySourceId').val() || null,
         };
 
+        const validationError = validateInquiryPayload($form, payload);
+        if (validationError) {
+            $('#inquiryModalAlert').removeClass('d-none').text(validationError);
+            return false;
+        }
+
         const cartItems = $form.data('inquiryItems');
         if (cartItems && cartItems.length) {
             payload.items = cartItems;
@@ -174,6 +270,7 @@ $(document).ready(function () {
                 $submitBtn.prop('disabled', false).html(originalBtnHtml);
 
                 if (response.status === 'success') {
+                    clearFormValidation($form);
                     $('#inquiryMessage').val('');
                     $('#inquirySubject').val('');
 
@@ -194,6 +291,10 @@ $(document).ready(function () {
                     toastr.info(xhr.responseJSON?.message || 'Please login to proceed with inquiry.');
                     $('#authModal').modal('show');
                     return;
+                }
+
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    applyFormFieldErrors($form, xhr.responseJSON.errors);
                 }
 
                 let errMsg = 'Something went wrong while submitting your inquiry.';
@@ -230,6 +331,10 @@ $(document).ready(function () {
             inquiry_type: 'contact_us'
         };
 
+        if (validateInquiryPayload($form, payload)) {
+            return false;
+        }
+
         $submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> Sending...');
 
         $.ajax({
@@ -244,6 +349,7 @@ $(document).ready(function () {
                 $submitBtn.prop('disabled', false).html(originalBtnHtml);
 
                 if (response.status === 'success') {
+                    clearFormValidation($form);
                     $form[0].reset();
                     showInquirySuccess(response.inquiry_id);
                 } else {
@@ -257,6 +363,10 @@ $(document).ready(function () {
                     toastr.info(xhr.responseJSON?.message || 'Please login to proceed with inquiry.');
                     $('#authModal').modal('show');
                     return;
+                }
+
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    applyFormFieldErrors($form, xhr.responseJSON.errors);
                 }
 
                 let errMsg = 'Something went wrong while submitting your inquiry.';

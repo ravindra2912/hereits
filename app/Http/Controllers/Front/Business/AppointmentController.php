@@ -216,11 +216,11 @@ class AppointmentController extends Controller
                 ->first();
 
             $rules = [
-                'user_name' => $request->appointment_for == 'other' ? 'required' : 'nullable',
+                'user_name' => $request->appointment_for == 'other' ? 'required|string|max:150' : 'nullable|string|max:150',
                 'user_contact' => ($request->appointment_for == 'other' ? 'required' : 'nullable') . '|numeric|digits_between:10,12',
-                'booking_date' => 'required|date',
-                'timeslote' => $expert->is_appointment_book_with_time_slot ? 'required' : 'nullable',
-                'expert_id' => 'required',
+                'booking_date' => 'required|date|after_or_equal:today',
+                'timeslote' => ($expert && $expert->is_appointment_book_with_time_slot) ? 'required' : 'nullable',
+                'expert_id' => 'required|integer|exists:experts,id',
                 'note' => 'nullable|string|max:250',
             ];
 
@@ -229,6 +229,8 @@ class AppointmentController extends Controller
             if ($validator->fails()) { // Validation fails
                 $message = $validator->errors();
                 // $message = $validator->errors()->first();
+            } else if (!$expert) {
+                $message = 'Selected expert was not found.';
             } else if (Auth::check() == false) {
                 $message = 'pease login form book your appointment';
             } else {

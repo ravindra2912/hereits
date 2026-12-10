@@ -130,11 +130,11 @@ class AuthController extends Controller
         try {
             DB::beginTransaction();
             $rules = [
-                'first_name' => 'required',
-                'last_name' => 'required',
-                'email' => 'required|email|unique:users,email',
-                'contact' => 'required|numeric|digits:10|unique:users,contact',
-                'password' => 'required',
+                'first_name' => 'required|string|max:100',
+                'last_name' => 'required|string|max:100',
+                'email' => ['required', 'string', 'email:rfc', 'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', 'max:191', 'unique:users,email'],
+                'contact' => ['required', 'digits:10', 'regex:/^[6-9]\d{9}$/', 'unique:users,contact'],
+                'password' => 'required|min:6',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -223,7 +223,7 @@ class AuthController extends Controller
         $redirect = '';
 
         $rules = [
-            'email' => 'required|email',
+            'email' => ['required', 'string', 'email:rfc', 'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/'],
         ];
 
         $validator = Validator::make($request->all(), $rules);
@@ -501,7 +501,7 @@ class AuthController extends Controller
                 'business_image' => 'required|mimes:jpg,jpeg,png,webp|',
                 'business_logo' => 'required|mimes:jpg,jpeg,png,webp|',
                 'business_name' => 'required',
-                'business_contact' => 'required|numeric|digits:10|unique:businesses,contact',
+                'business_contact' => ['required', 'digits:10', 'regex:/^[6-9]\d{9}$/', 'unique:businesses,contact'],
                 'business_category_ids' => 'required_without:business_category_id|array|min:1',
                 'business_category_ids.*' => 'exists:business_categories,id',
                 'business_category_id' => 'nullable|exists:business_categories,id',
@@ -510,7 +510,7 @@ class AuthController extends Controller
                 'state_id' => 'required|exists:states,id',
                 'city_id' => 'required|exists:cities,id',
                 'area' => 'required',
-                'pincode' => 'required',
+                'pincode' => ['required', 'digits:6'],
                 'is_private' => 'nullable|in:0,1',
             ];
 

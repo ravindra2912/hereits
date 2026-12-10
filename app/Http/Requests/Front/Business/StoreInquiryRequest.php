@@ -52,14 +52,38 @@ class StoreInquiryRequest extends FormRequest
             ], 401));
         }
 
+        $trimOrNull = static function ($value): ?string {
+            if ($value === null) {
+                return null;
+            }
+            $trimmed = trim((string) $value);
+            return $trimmed === '' ? null : $trimmed;
+        };
+
+        $name = $trimOrNull($this->input('name'));
+        $contact = $trimOrNull($this->input('contact'));
+        $email = $trimOrNull($this->input('email'));
+        $subject = $trimOrNull($this->input('subject'));
+        $message = $trimOrNull($this->input('message'));
+
         if (auth()->check()) {
             $user = auth()->user();
             $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
 
             $this->merge([
-                'name'    => $this->filled('name') ? $this->input('name') : ($fullName ?: 'Customer'),
-                'contact' => $this->filled('contact') ? $this->input('contact') : ($user->contact ?: ''),
-                'email'   => $this->filled('email') ? $this->input('email') : ($user->email ?: null),
+                'name'    => $name ?? ($fullName ?: 'Customer'),
+                'contact' => $contact ?? ($user->contact ?: ''),
+                'email'   => $email ?? ($user->email ?: null),
+                'subject' => $subject,
+                'message' => $message,
+            ]);
+        } else {
+            $this->merge([
+                'name'    => $name ?? '',
+                'contact' => $contact ?? '',
+                'email'   => $email,
+                'subject' => $subject,
+                'message' => $message,
             ]);
         }
     }
@@ -72,9 +96,9 @@ class StoreInquiryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'                  => ['required', 'string', 'max:150'],
-            'contact'               => ['required', 'string', 'max:20'],
-            'email'                 => ['nullable', 'email', 'max:150'],
+            'name'                  => ['required', 'string', 'min:2', 'max:150'],
+            'contact'               => ['required', 'digits:10', 'regex:/^[6-9]\d{9}$/'],
+            'email'                 => ['nullable', 'string', 'email:rfc', 'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', 'max:150'],
             'subject'               => ['nullable', 'string', 'max:255'],
             'message'               => ['nullable', 'string', 'max:2000'],
             'inquiry_type'          => ['required', 'string', 'in:' . implode(',', [
@@ -82,14 +106,36 @@ class StoreInquiryRequest extends FormRequest
                 BusinessInquiry::TYPE_PRODUCT,
                 BusinessInquiry::TYPE_SERVICE,
             ])],
-            'source_id'             => ['nullable', 'integer'],
+            'source_id'             => ['nullable', 'integer', 'min:1'],
             'sources'               => ['nullable', 'array'],
-            'sources.*.source_id'   => ['required_with:sources', 'integer'],
+            'sources.*.source_id'   => ['required_with:sources', 'integer', 'min:1'],
             'sources.*.source_type' => ['required_with:sources', 'string', 'in:product,service'],
             'items'                 => ['nullable', 'array'],
-            'items.*.id'            => ['required_with:items', 'integer'],
-            'items.*.qty'           => ['nullable', 'integer', 'min:1'],
-            'items.*.price'         => ['nullable', 'numeric'],
+            'items.*.id'            => ['required_with:items', 'integer', 'min:1'],
+            'items.*.qty'           => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'items.*.price'         => ['nullable', 'numeric', 'min:0'],
+        ];
+    }
+
+    /**
+     * Get custom validation messages for inquiry submission.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required'    => 'Full name is required.',
+            'name.min'         => 'Full name must be at least 2 characters.',
+            'name.max'         => 'Full name must not exceed 150 characters.',
+            'contact.required' => 'Contact number is required.',
+            'contact.digits'   => 'Please enter a valid 10-digit mobile number.',
+            'contact.regex'    => 'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.',
+            'email.email'      => 'Please enter a valid email address.',
+            'email.regex'      => 'Please enter a valid email address (e.g. name@example.com).',
+            'email.max'        => 'Email address must not exceed 150 characters.',
+            'subject.max'      => 'Subject must not exceed 255 characters.',
+            'message.max'      => 'Message must not exceed 2000 characters.',
         ];
     }
 

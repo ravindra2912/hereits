@@ -113,12 +113,12 @@ class CheckoutController extends Controller
         }
 
         $request->validate([
-            'customer_name' => 'required|string|max:255',
-            'customer_contact' => 'required|string|max:20',
+            'customer_name' => 'required|string|min:2|max:255',
+            'customer_contact' => ['required', 'digits:10', 'regex:/^[6-9]\d{9}$/'],
             'state' => 'required|exists:states,id',
             'city' => 'required|string|max:255',
-            'pincode' => 'required|string|max:20',
-            'address' => 'required|string',
+            'pincode' => ['required', 'digits:6'],
+            'address' => 'required|string|max:1000',
             'payment_method' => [
                 'required',
                 'in:cash,online',
@@ -131,6 +131,11 @@ class CheckoutController extends Controller
                     }
                 }
             ],
+        ], [
+            'customer_name.min' => 'Full name must be at least 2 characters.',
+            'customer_contact.digits' => 'Please enter a valid 10-digit mobile number.',
+            'customer_contact.regex' => 'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.',
+            'pincode.digits' => 'Please enter a valid 6-digit pincode.',
         ]);
 
         $cartCookieName = 'brandbatao_cart_' . $business->slug;

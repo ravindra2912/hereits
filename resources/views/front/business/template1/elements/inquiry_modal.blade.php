@@ -12,7 +12,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <form id="inquiryModalForm">
+            <form id="inquiryModalForm" novalidate>
                 @csrf
                 <input type="hidden" name="inquiry_type" id="inquiryType" value="contact_us">
                 <input type="hidden" name="source_id" id="inquirySourceId" value="">
@@ -34,35 +34,40 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="inquiryName" class="form-label small fw-bold text-muted text-uppercase ls-1">Full Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control rounded-3" id="inquiryName" name="name" required
+                            <input type="text" class="form-control rounded-3" id="inquiryName" name="name" minlength="2" maxlength="150" required
                                 value="{{ auth()->check() ? trim(auth()->user()->first_name . ' ' . auth()->user()->last_name) : '' }}"
                                 placeholder="Your Name">
+                            <div class="invalid-feedback"></div>
                         </div>
 
                         <div class="col-md-6">
                             <label for="inquiryContact" class="form-label small fw-bold text-muted text-uppercase ls-1">Contact Number <span class="text-danger">*</span></label>
-                            <input type="tel" class="form-control rounded-3" id="inquiryContact" name="contact" required
+                            <input type="tel" class="form-control rounded-3" id="inquiryContact" name="contact" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required
                                 value="{{ auth()->check() ? auth()->user()->contact : '' }}"
                                 placeholder="10-digit mobile number">
+                            <div class="invalid-feedback"></div>
                         </div>
 
                         <div class="col-12">
                             <label for="inquiryEmail" class="form-label small fw-bold text-muted text-uppercase ls-1">Email Address</label>
-                            <input type="email" class="form-control rounded-3" id="inquiryEmail" name="email"
+                            <input type="email" class="form-control rounded-3" id="inquiryEmail" name="email" maxlength="150"
                                 value="{{ auth()->check() ? auth()->user()->email : '' }}"
                                 placeholder="name@example.com (optional)">
+                            <div class="invalid-feedback"></div>
                         </div>
 
                         <div class="col-12" id="inquirySubjectGroup">
                             <label for="inquirySubject" class="form-label small fw-bold text-muted text-uppercase ls-1">Subject</label>
-                            <input type="text" class="form-control rounded-3" id="inquirySubject" name="subject"
+                            <input type="text" class="form-control rounded-3" id="inquirySubject" name="subject" maxlength="255"
                                 placeholder="What is this inquiry about?">
+                            <div class="invalid-feedback"></div>
                         </div>
 
                         <div class="col-12">
                             <label for="inquiryMessage" class="form-label small fw-bold text-muted text-uppercase ls-1">Message</label>
-                            <textarea class="form-control rounded-3" id="inquiryMessage" name="message" rows="3"
+                            <textarea class="form-control rounded-3" id="inquiryMessage" name="message" rows="3" maxlength="2000"
                                 placeholder="Add any details, questions, or requirements..."></textarea>
+                            <div class="invalid-feedback"></div>
                         </div>
                     </div>
                 </div>

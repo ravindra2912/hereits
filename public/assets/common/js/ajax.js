@@ -255,12 +255,23 @@ $(function () {
 	 }
   });*/
 
-	$('.numeric').on('keypress', function (e) {
+	$(document).on('keypress', '.numeric', function (e) {
 		const charCode = e.which ? e.which : e.keyCode;
 
 		// Allow only digits (0–9)
-		if (charCode < 48 || charCode > 57) {
+		if (charCode > 31 && (charCode < 48 || charCode > 57)) {
 			e.preventDefault(); // Block non-numeric input
+		}
+	});
+
+	$(document).on('input', '.numeric', function () {
+		const maxLen = parseInt($(this).attr('maxlength'), 10);
+		let sanitized = $(this).val().replace(/\D/g, '');
+		if (!isNaN(maxLen) && maxLen > 0) {
+			sanitized = sanitized.slice(0, maxLen);
+		}
+		if ($(this).val() !== sanitized) {
+			$(this).val(sanitized);
 		}
 	});
 

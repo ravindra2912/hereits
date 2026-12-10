@@ -230,7 +230,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Pincode <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control required numeric" name="pincode" placeholder="6-digit pincode" required />
+                                <input type="text" class="form-control required numeric" name="pincode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit pincode" required />
                             </div>
                         </div>
                     </div>

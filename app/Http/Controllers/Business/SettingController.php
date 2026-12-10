@@ -48,10 +48,10 @@ class SettingController extends Controller
         try {
             $rules = [
                 'profile' => 'nullable|mimes:jpg,jpeg,png,webp|',
-                'first_name' => 'required',
-                'last_name' => 'required',
-                'email' => 'required|email|unique:users,email,' . $id,
-                'contact' => 'required|numeric|unique:users,contact,' . $id,
+                'first_name' => 'required|string|max:100',
+                'last_name' => 'required|string|max:100',
+                'email' => ['required', 'string', 'email:rfc', 'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', 'max:150', 'unique:users,email,' . $id],
+                'contact' => ['required', 'digits:10', 'unique:users,contact,' . $id],
                 'dob' => 'nullable|date',
                 'gender' => 'nullable',
                 'password' => 'nullable|min:6'
@@ -299,7 +299,7 @@ class SettingController extends Controller
                 'business_category_ids.*' => 'exists:business_categories,id',
                 'primary_category_id' => 'nullable|exists:business_categories,id',
                 'address' => 'required',
-                'contact' => 'required|numeric|unique:businesses,contact,' . $id,
+                'contact' => ['required', 'digits:10', 'unique:businesses,contact,' . $id],
                 'state_id' => 'required|exists:states,id',
                 'city_id' => 'required|exists:cities,id',
                 'area' => 'required',

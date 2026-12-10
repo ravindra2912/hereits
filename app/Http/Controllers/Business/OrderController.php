@@ -202,11 +202,11 @@ class OrderController extends Controller
     {
         $request->validate([
             'customer_name' => 'required|string|max:255',
-            'customer_contact' => 'nullable|string|max:20',
+            'customer_contact' => 'nullable|digits:10',
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',
-            'pincode' => 'nullable|string|max:10'
+            'pincode' => 'nullable|digits:6'
         ]);
 
         try {

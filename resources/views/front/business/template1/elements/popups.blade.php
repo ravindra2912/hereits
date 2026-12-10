@@ -103,7 +103,7 @@
                                                        name="field_{{ $loop->index }}" 
                                                        placeholder="{{ $field['placeholder'] ?? ($isPhoneField ? 'Enter 10-digit phone number' : '') }}" 
                                                        @if(!empty($field['required'])) required @endif
-                                                       @if($isPhoneField) maxlength="10" pattern="[0-9]{10}" @endif>
+                                                       @if($isPhoneField) inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" @endif>
                                             @endif
                                         </div>
                                         @endforeach
@@ -114,7 +114,7 @@
                                         </div>
                                         <div class="col-12">
                                             <label class="form-label small fw-bold text-muted mb-1">Phone Number <span class="text-danger">*</span></label>
-                                            <input type="tel" class="form-control form-control-modern phone-input-field" name="phone" placeholder="Enter 10-digit phone number" required maxlength="10" pattern="[0-9]{10}">
+                                            <input type="tel" class="form-control form-control-modern phone-input-field" name="phone" placeholder="Enter 10-digit phone number" required inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}">
                                         </div>
                                     @endif
 
@@ -259,8 +259,9 @@
                 if (isPhone) {
                     input.addClass('phone-input-field');
                     input.attr('type', 'tel');
+                    input.attr('inputmode', 'numeric');
                     input.attr('maxlength', '10');
-                    input.attr('pattern', '[0-9]{10}');
+                    input.attr('pattern', '[6-9][0-9]{9}');
                     if (!input.attr('placeholder') || input.attr('placeholder') === 'Enter phone number') {
                         input.attr('placeholder', 'Enter 10-digit phone number');
                     }
@@ -310,33 +311,35 @@
             let fieldsPayload = [];
             let extractedContact = null;
             let extractedEmail = null;
+            let emailFieldEl = null;
             let message = `*Inquiry from Popup: ${popupTitle}*\n\n`;
 
             form.find('input, textarea, select').each(function() {
-                let label = $(this).closest('.col-12').find('label').text().replace('*', '').trim();
-                let val = $(this).val();
+                let $el = $(this);
+                let label = $el.closest('.col-12').find('label').text().replace('*', '').trim();
+                let val = ($el.val() || '').toString().trim();
                 if (label && val) {
                     fieldsPayload.push({ label: label, value: val });
                     message += `*${label}*: ${val}\n`;
 
                     let lowerLabel = label.toLowerCase();
-                    if (!extractedContact && (lowerLabel.includes('phone') || lowerLabel.includes('contact') || lowerLabel.includes('mobile'))) {
-                        extractedContact = val.trim();
+                    if (!extractedContact && ($el.hasClass('phone-input-field') || $el.attr('type') === 'tel' || lowerLabel.includes('phone') || lowerLabel.includes('contact') || lowerLabel.includes('mobile'))) {
+                        extractedContact = val;
                     }
-                    if (!extractedEmail && lowerLabel.includes('email')) {
+                    if (!extractedEmail && ($el.attr('type') === 'email' || lowerLabel.includes('email'))) {
                         extractedEmail = val;
+                        emailFieldEl = $el;
                     }
                 }
             });
 
-            // Validate that the contact number is exactly 10 digits
+            // Validate that the contact number is a valid 10-digit mobile number
             if (extractedContact !== null) {
-                let digitsOnly = extractedContact.replace(/\D/g, '');
-                if (digitsOnly.length !== 10 || extractedContact !== digitsOnly) {
-                    toastr.error('Please enter a valid 10-digit phone number.');
+                if (!/^[6-9]\d{9}$/.test(extractedContact)) {
+                    toastr.error('Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.');
                     form.find('input').each(function() {
                         let labelText = $(this).closest('.col-12').find('label').text().toLowerCase();
-                        if (labelText.includes('phone') || labelText.includes('contact') || labelText.includes('mobile')) {
+                        if ($(this).hasClass('phone-input-field') || $(this).attr('type') === 'tel' || labelText.includes('phone') || labelText.includes('contact') || labelText.includes('mobile')) {
                             $(this).focus();
                             return false;
                         }
@@ -365,6 +368,14 @@
                 if (emptyRequired) {
                     return false;
                 }
+            }
+
+            if (extractedEmail !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(extractedEmail)) {
+                toastr.error('Please enter a valid email address (e.g. name@example.com).');
+                if (emailFieldEl) {
+                    emailFieldEl.focus();
+                }
+                return false;
             }
 
             let originalBtnHtml = submitBtn.html();

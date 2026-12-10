@@ -60,7 +60,7 @@
 
     <div class="col-md-6 appointment-for-other d-none">
       <div class="form-floating">
-        <input type="tel" class="form-control rounded-3" name="user_contact" id="user_contact" placeholder="Guest Mobile">
+        <input type="tel" class="form-control rounded-3 numeric" name="user_contact" id="user_contact" inputmode="numeric" maxlength="12" pattern="[0-9]{10,12}" placeholder="Guest Mobile">
         <label for="user_contact">Guest Mobile Number</label>
       </div>
     </div>

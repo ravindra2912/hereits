@@ -57,7 +57,7 @@
                 <div class="col-md-6">
                   <div class="form-group">
                     <label class="form-label fw-600">Contact Number</label>
-                    <input type="text" value="{{ $user->contact }}" class="form-control required numeric" name="contact" placeholder="Enter mobile number" required>
+                    <input type="text" value="{{ $user->contact }}" class="form-control required numeric" name="contact" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="Enter mobile number" required>
                   </div>
                 </div>
                 <div class="col-md-6">
