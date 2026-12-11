@@ -464,24 +464,6 @@
                 <span class="small fw-semibold">Enabled</span>
               </div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold small text-muted">Feature: WhatsApp Inquiry Quotation</label>
-              <div class="d-flex align-items-center gap-2 p-2 border rounded-3 bg-light">
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" role="switch" name="is_create_quotation_on_inquiry" id="admin_is_create_quotation_on_inquiry" {{ !empty($setting->is_create_quotation_on_inquiry) ? 'checked' : '' }}>
-                </div>
-                <span class="small fw-semibold">Enabled</span>
-              </div>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold small text-muted">Feature: Login Required (Checkout & Inquiry)</label>
-              <div class="d-flex align-items-center gap-2 p-2 border rounded-3 bg-light">
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" role="switch" name="is_login_required" id="admin_is_login_required" {{ (!empty($setting->is_login_required) || !empty($setting->is_login_requird)) ? 'checked' : '' }}>
-                </div>
-                <span class="small fw-semibold">Enabled</span>
-              </div>
-            </div>
           </div>
 
           <hr class="my-4">
@@ -653,15 +635,6 @@
         </div>
         <div class="card border-0 shadow-sm rounded-4 p-4">
           <div class="row g-4 align-items-end">
-            <div class="col-md-6">
-              <label class="form-label fw-bold small text-muted">Create Quotation on Inquiry</label>
-              <div class="d-flex align-items-center gap-2 p-2 border rounded-3 bg-light">
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input custom-switch" type="checkbox" role="switch" name="is_create_quotation_on_inquiry" id="is_create_quotation_on_inquiry" {{ !empty($setting->is_create_quotation_on_inquiry) ? 'checked' : '' }}>
-                </div>
-                <span class="small fw-semibold">Auto-create Quotation on WhatsApp Inquiry</span>
-              </div>
-            </div>
             <div class="col-md-6">
               <label class="form-label fw-bold small text-muted">Quotation Charge Mode</label>
               <div class="d-flex align-items-center gap-2 p-2 border rounded-3 bg-light">

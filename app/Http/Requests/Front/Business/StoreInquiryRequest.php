@@ -41,10 +41,9 @@ class StoreInquiryRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $business = $this->getBusiness();
-        $setting = getBusinessSettings($business->id);
+        $this->getBusiness();
 
-        if (!empty($setting->is_login_required) && !auth()->check()) {
+        if (!auth()->check()) {
             throw new HttpResponseException(response()->json([
                 'status'         => 'error',
                 'requires_login' => true,
@@ -71,9 +70,9 @@ class StoreInquiryRequest extends FormRequest
             $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
 
             $this->merge([
-                'name'    => $name ?? ($fullName ?: 'Customer'),
-                'contact' => $contact ?? ($user->contact ?: ''),
-                'email'   => $email ?? ($user->email ?: null),
+                'name'    => $this->exists('name') ? ($name ?? '') : ($fullName ?: 'Customer'),
+                'contact' => $this->exists('contact') ? ($contact ?? '') : ($user->contact ?: ''),
+                'email'   => $this->exists('email') ? $email : ($user->email ?: null),
                 'subject' => $subject,
                 'message' => $message,
             ]);

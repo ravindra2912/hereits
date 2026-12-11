@@ -290,12 +290,6 @@ function getBusinessSettings($business_id = null, $forceRefresh = false)
         if (!property_exists($sessSettings, 'is_quotation_charge_manual')) {
             $sessSettings->is_quotation_charge_manual = false;
         }
-        if (!property_exists($sessSettings, 'is_create_quotation_on_inquiry')) {
-            $sessSettings->is_create_quotation_on_inquiry = false;
-        }
-        if (!property_exists($sessSettings, 'is_login_required')) {
-            $sessSettings->is_login_required = false;
-        }
         if (!property_exists($sessSettings, 'charge_per_quotation')) {
             $sessSettings->charge_per_quotation = 0.10;
         }
@@ -352,8 +346,6 @@ function getBusinessSettings($business_id = null, $forceRefresh = false)
             'is_show_contact' => false,
             'is_lucky_draw' => false,
             'is_quotation_charge_manual' => false,
-            'is_create_quotation_on_inquiry' => false,
-            'is_login_required' => false,
             'charge_per_quotation' => 0.10,
             'is_order_charge_manual' => false,
             'charge_place_order_on_website' => 0.00,

@@ -374,7 +374,11 @@
             </div>
             <div class="col-12 text-end d-flex justify-content-end align-items-center flex-wrap gap-2">
               <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm hover-lift" id="contactFormSubmitBtn">
+                @auth
                 <i class="bi bi-send me-2"></i> Send Inquiry
+                @else
+                <i class="bi bi-box-arrow-in-right me-2"></i> Login to Send Inquiry
+                @endauth
               </button>
             </div>
           </form>

@@ -181,7 +181,6 @@ Route::controller(ProductController::class)->group(function () {
 Route::controller(CheckoutController::class)->group(function () {
     Route::get('{business_slug}/checkout', 'checkout')->name('checkout');
     Route::post('{business_slug}/place-order', 'placeOrder')->name('place-order');
-    Route::post('{business_slug}/whatsapp-quotation', 'createWhatsAppQuotation')->name('whatsapp-quotation');
 });
 
 Route::controller(BusinessInquiryController::class)->group(function () {

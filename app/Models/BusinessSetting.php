@@ -36,12 +36,10 @@ class BusinessSetting extends Model
         'is_pos_access',
         'is_lucky_draw',
         'is_quotation_charge_manual',
-        'is_create_quotation_on_inquiry',
         'is_inquiry_charge_manual',
         'charge_per_contact_us_inquiry',
         'charge_per_product_inquiry',
         'charge_per_service_inquiry',
-        'is_login_required',
         'charge_per_quotation',
         'is_order_charge_manual',
         'charge_place_order_on_website',
@@ -61,7 +59,6 @@ class BusinessSetting extends Model
     protected $casts = [
         'is_show_contact' => 'boolean',
         'is_private' => 'boolean',
-        'is_login_required' => 'boolean',
         'theme_setting' => 'array',
     ];
 
@@ -106,8 +103,6 @@ class BusinessSetting extends Model
             'is_pos_access' => $this->is_pos_access == '1' ? true : false,
             'is_lucky_draw' => $this->is_lucky_draw == '1' ? true : false,
             'is_quotation_charge_manual' => $this->is_quotation_charge_manual == '1' ? true : false,
-            'is_create_quotation_on_inquiry' => $this->is_create_quotation_on_inquiry == '1' ? true : false,
-            'is_login_required' => (bool) ($this->is_login_required ?? false),
             'charge_per_quotation' => (float)($this->charge_per_quotation ?? 0.10),
             'is_order_charge_manual' => $this->is_order_charge_manual == '1' ? true : false,
             'charge_place_order_on_website' => (float)($this->charge_place_order_on_website ?? 0.00),

@@ -2,12 +2,11 @@ $(document).ready(function () {
     const businessName = $('meta[name="business-name"]').attr('content') || 'Store';
     let businessContact = $('meta[name="business-contact"]').attr('content') || '';
 
-    // Helper function to check inquiry login requirement
+    // Helper function to check inquiry login requirement (login is always required for inquiries)
     function checkInquiryLogin(actionData = null) {
-        const isLoginRequired = parseInt($('meta[name="is-login-required"]').attr('content') || 0) === 1;
         const isLoggedIn = parseInt($('meta[name="user-logged-in"]').attr('content') || 0) === 1;
 
-        if (isLoginRequired && !isLoggedIn) {
+        if (!isLoggedIn) {
             if (actionData) {
                 sessionStorage.setItem('pending_inquiry_action', JSON.stringify(actionData));
             }

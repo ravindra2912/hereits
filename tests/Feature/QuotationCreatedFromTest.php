@@ -51,7 +51,6 @@ class QuotationCreatedFromTest extends TestCase
         BusinessSetting::create([
             'business_id' => $business->id,
             'credit' => 100,
-            'is_create_quotation_on_inquiry' => 1,
         ]);
 
         $product = new Product();

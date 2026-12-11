@@ -114,8 +114,6 @@
     <meta name="business-slug" content="{{ $business->slug }}">
     <meta name="business-contact" content="{{ $business->contact }}">
     <meta name="business-url" content="{{ route('business-details', $business->slug) }}">
-    <meta name="is-create-quotation-on-inquiry" content="{{ !empty($setting->is_create_quotation_on_inquiry) ? 1 : 0 }}">
-    <meta name="is-login-required" content="{{ !empty($setting->is_login_required) ? 1 : 0 }}">
 
     @stack('style')
     @if(isset($setting->is_ecommerce_system) && $setting->is_ecommerce_system)

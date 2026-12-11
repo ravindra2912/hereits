@@ -61,16 +61,30 @@ class ValidationRulesTest extends TestCase
             'is_ecommerce_system'       => true,
             'is_order_place_on_website' => true,
             'accept_cash_on_delivery'   => true,
-            'is_login_required'         => false,
             'is_show_contact'           => true,
         ]);
 
         return [$business, $owner, $setting];
     }
 
+    private function createCustomerUser(): User
+    {
+        return User::create([
+            'first_name'        => 'Test',
+            'last_name'         => 'Customer',
+            'email'             => 'val_cust_' . uniqid() . '@example.com',
+            'contact'           => '98' . rand(10000000, 99999999),
+            'password'          => bcrypt('password'),
+            'role'              => 'User',
+            'is_contact_verify' => true,
+            'status'            => 'active',
+        ]);
+    }
+
     public function test_inquiry_rejects_invalid_phone_numbers(): void
     {
         [$business] = $this->createBusinessSetup();
+        $customer = $this->createCustomerUser();
 
         $invalidContacts = [
             'abcdefghij',
@@ -83,7 +97,7 @@ class ValidationRulesTest extends TestCase
         ];
 
         foreach ($invalidContacts as $badContact) {
-            $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+            $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
                 'name'         => 'Valid Customer',
                 'contact'      => $badContact,
                 'inquiry_type' => 'contact_us',
@@ -98,9 +112,10 @@ class ValidationRulesTest extends TestCase
     public function test_inquiry_rejects_invalid_emails_and_short_or_blank_names(): void
     {
         [$business] = $this->createBusinessSetup();
+        $customer = $this->createCustomerUser();
 
         foreach (['test@localhost', 'invalid-email', 'a@b.c', 'user name@example.com'] as $badEmail) {
-            $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+            $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
                 'name'         => 'Valid Customer',
                 'contact'      => '9876543210',
                 'email'        => $badEmail,
@@ -112,7 +127,7 @@ class ValidationRulesTest extends TestCase
         }
 
         foreach (['   ', 'A'] as $badName) {
-            $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+            $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
                 'name'         => $badName,
                 'contact'      => '9876543210',
                 'inquiry_type' => 'contact_us',
@@ -126,8 +141,9 @@ class ValidationRulesTest extends TestCase
     public function test_inquiry_accepts_valid_trimmed_inputs_and_optional_email(): void
     {
         [$business] = $this->createBusinessSetup();
+        $customer = $this->createCustomerUser();
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'name'         => '  Alice Tester  ',
             'contact'      => ' 6789012345 ',
             'email'        => ' alice.tester+1@example.co.in ',
@@ -184,6 +200,7 @@ class ValidationRulesTest extends TestCase
     public function test_checkout_place_order_validates_contact_and_pincode(): void
     {
         [$business] = $this->createBusinessSetup();
+        $customer = $this->createCustomerUser();
 
         $product = Product::create([
             'business_id' => $business->id,
@@ -201,7 +218,8 @@ class ValidationRulesTest extends TestCase
             ['id' => $product->id, 'name' => $product->name, 'price' => 100, 'qty' => 1, 'priceType' => 'FixPrice'],
         ]);
 
-        $response = $this->withCookies([$cookieName => $cartJson])
+        $response = $this->actingAs($customer, 'web')
+            ->withCookies([$cookieName => $cartJson])
             ->postJson(route('place-order', $business->slug), [
                 'customer_name'    => 'John Doe',
                 'customer_contact' => 'invalid123',

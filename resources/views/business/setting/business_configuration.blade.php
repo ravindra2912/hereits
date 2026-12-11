@@ -468,46 +468,6 @@
                         </div>
                     </div>
 
-                    {{-- WhatsApp Inquiry Quotation --}}
-                    <div class="col-md-6">
-                        <div class="toggle-card sub-card h-100">
-                            <div class="card-body">
-                                <div class="toggle-card-content">
-                                    <div class="feature-icon bg-info bg-opacity-10 text-info">
-                                        <i class="bi bi-file-earmark-text"></i>
-                                    </div>
-                                    <div class="toggle-card-info">
-                                        <h6 class="toggle-card-title">WhatsApp Inquiry Quotation</h6>
-                                        <p class="toggle-card-desc">Auto-create quotation on WhatsApp inquiry.</p>
-                                    </div>
-                                    <div class="form-check form-switch m-0">
-                                        <input class="form-check-input big-switch pos_sub_setting" type="checkbox" name="is_create_quotation_on_inquiry" id="is_create_quotation_on_inquiry" {{ !empty($setting->is_create_quotation_on_inquiry) ? 'checked' : '' }}>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Login Requirement (Checkout & Inquiry) --}}
-                    <div class="col-md-6">
-                        <div class="toggle-card sub-card h-100">
-                            <div class="card-body">
-                                <div class="toggle-card-content">
-                                    <div class="feature-icon bg-warning bg-opacity-10 text-warning">
-                                        <i class="bi bi-box-arrow-in-right"></i>
-                                    </div>
-                                    <div class="toggle-card-info">
-                                        <h6 class="toggle-card-title">Login Required (Checkout &amp; Inquiry)</h6>
-                                        <p class="toggle-card-desc">Require customer login before WhatsApp inquiry or checkout.</p>
-                                    </div>
-                                    <div class="form-check form-switch m-0">
-                                        <input class="form-check-input big-switch pos_sub_setting" type="checkbox" name="is_login_required" id="is_login_required" {{ (!empty($setting->is_login_required) || !empty($setting->is_login_requird)) ? 'checked' : '' }}>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     {{-- Customer Group Offer --}}
                     <div class="col-md-6">
                         <div class="toggle-card sub-card h-100">

@@ -705,8 +705,6 @@ class SettingController extends Controller
                     $update->is_pos_access = $request->has('is_pos_access') ? 1 : 0;
                     $update->is_lucky_draw = $request->has('is_lucky_draw') ? 1 : 0;
                     $update->is_order_place_on_website = $request->has('is_order_place_on_website') ? 1 : 0;
-                    $update->is_create_quotation_on_inquiry = $request->has('is_create_quotation_on_inquiry') ? 1 : 0;
-                    $update->is_login_required = $request->has('is_login_required') ? 1 : 0;
                     $update->is_private = $request->has('is_private') ? 1 : 0;
 
                     // New fields

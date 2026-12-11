@@ -302,10 +302,9 @@ $(document).ready(function () {
             });
 
             $(document).on('click', '.website-checkout-btn', function (e) {
-                const isLoginRequired = parseInt($('meta[name="is-login-required"]').attr('content') || 0) === 1;
                 const isLoggedIn = parseInt($('meta[name="user-logged-in"]').attr('content') || 0) === 1;
 
-                if (isLoginRequired && !isLoggedIn) {
+                if (!isLoggedIn) {
                     e.preventDefault();
                     const checkoutUrl = $(this).attr('href');
                     sessionStorage.setItem('pending_redirect_url', checkoutUrl);
@@ -343,10 +342,9 @@ $(document).ready(function () {
                 return;
             }
 
-            const isLoginRequired = parseInt($('meta[name="is-login-required"]').attr('content') || 0) === 1;
             const isLoggedIn = parseInt($('meta[name="user-logged-in"]').attr('content') || 0) === 1;
 
-            if (isLoginRequired && !isLoggedIn) {
+            if (!isLoggedIn) {
                 sessionStorage.setItem('pending_inquiry_type', 'cart');
                 this.closeCart();
                 toastr.info('Please login to proceed with your inquiry.');

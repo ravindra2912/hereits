@@ -40,7 +40,7 @@ class CustomersExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
         $this->showOrders = !empty($businessSetting->is_ecommerce_system)
             && ($isBusiness || checkPosPermission('view_orders') || checkPosPermission('view_all_orders') || checkBusinessPermission('view_products'));
 
-        $this->showQuotations = (!empty($businessSetting->is_ecommerce_system) || !empty($businessSetting->is_pos_access) || !empty($businessSetting->is_create_quotation_on_inquiry))
+        $this->showQuotations = (!empty($businessSetting->is_ecommerce_system) || !empty($businessSetting->is_pos_access))
             && ($isBusiness || checkPosPermission('view_quotation') || checkPosPermission('view_all_quotations') || checkBusinessPermission('view_products'));
 
         $this->showAppointments = !empty($businessSetting->is_appointment_system)

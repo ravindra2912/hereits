@@ -433,8 +433,6 @@ class BusinessController extends Controller
                 $update->is_pos_access = $request->has('is_pos_access') ? 1 : 0;
                 $update->is_lucky_draw = $request->has('is_lucky_draw') ? 1 : 0;
                 $update->is_quotation_charge_manual = $request->has('is_quotation_charge_manual') ? 1 : 0;
-                $update->is_create_quotation_on_inquiry = $request->has('is_create_quotation_on_inquiry') ? 1 : 0;
-                $update->is_login_required = $request->has('is_login_required') ? 1 : 0;
                 $update->charge_per_quotation = $request->charge_per_quotation ?? 0.10;
                 $update->is_order_charge_manual = $request->has('is_order_charge_manual') ? 1 : 0;
                 $update->charge_place_order_on_website = $request->charge_place_order_on_website ?? 0.00;

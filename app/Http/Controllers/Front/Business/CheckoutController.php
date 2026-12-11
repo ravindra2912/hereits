@@ -13,8 +13,6 @@ use App\Models\OrderItem;
 use App\Models\SiteSetting;
 use App\Models\State;
 use App\Services\CreditService;
-use App\Http\Requests\Front\CreateWhatsAppQuotationRequest;
-use App\Repositories\Eloquent\QuotationRepository;
 use Illuminate\Support\Facades\Cookie;
 
 class CheckoutController extends Controller
@@ -33,7 +31,7 @@ class CheckoutController extends Controller
 
         $setting = getBusinessSettings($business->id);
 
-        if (!empty($setting->is_login_required) && !auth()->check()) {
+        if (!auth()->check()) {
             return redirect()->route('business-details', ['business_slug' => $business->slug, 'login_required' => 1])
                 ->with('warning', 'Please login to checkout.');
         }
@@ -100,7 +98,7 @@ class CheckoutController extends Controller
             ->firstOrFail();
         $setting = getBusinessSettings($business->id);
 
-        if (!empty($setting->is_login_required) && !auth()->check()) {
+        if (!auth()->check()) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'status' => 'error',
@@ -259,59 +257,6 @@ class CheckoutController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Something went wrong while placing your order. Please try again.');
-        }
-    }
-
-    public function createWhatsAppQuotation($business_slug, CreateWhatsAppQuotationRequest $request, QuotationRepository $quotationRepository)
-    {
-        $business = Business::select('id', 'slug', 'owner_id')
-            ->where('slug', $business_slug)
-            ->where('status', 'active')
-            ->firstOrFail();
-
-        $setting = getBusinessSettings($business->id);
-
-        if (!empty($setting->is_login_required) && !auth()->check()) {
-            return response()->json([
-                'status' => 'error',
-                'requires_login' => true,
-                'message' => 'Please login to continue with WhatsApp inquiry.'
-            ], 401);
-        }
-
-        if (!$setting || empty($setting->is_create_quotation_on_inquiry)) {
-            return response()->json([
-                'status' => 'success',
-                'quotation_no' => '',
-                'quotation_url' => '',
-                'message' => 'Quotation creation is disabled for inquiry.'
-            ]);
-        }
-
-        try {
-            $quotation = $quotationRepository->createWhatsAppQuotation(
-                $business,
-                $request->validated()['items'],
-                auth()->user()
-            );
-
-            return response()->json([
-                'status' => 'success',
-                'quotation_no' => $quotation->quotation_no,
-                'quotation_url' => route('quotation-details', ['business_slug' => $business->slug, 'quotation_no' => $quotation->quotation_no]),
-                'message' => 'Quotation created successfully.'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'success',
-                'quotation_no' => '',
-                'quotation_url' => '',
-                'message' => checkResponse($e)
-            ]);
-            // return response()->json([
-            //     'status' => 'error',
-            //     'message' => checkResponse($e)
-            // ], 422);
         }
     }
 }

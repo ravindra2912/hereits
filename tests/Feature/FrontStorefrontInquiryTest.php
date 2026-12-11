@@ -57,13 +57,11 @@ class FrontStorefrontInquiryTest extends TestCase
         $owner->save();
 
         $mergedSettings = array_merge([
-            'business_id'                   => $business->id,
-            'credit'                        => 100,
-            'is_ecommerce_system'           => true,
-            'is_order_place_on_website'     => true,
-            'is_create_quotation_on_inquiry'=> false,
-            'is_login_required'             => false,
-            'is_show_contact'               => true,
+            'business_id'               => $business->id,
+            'credit'                    => 100,
+            'is_ecommerce_system'       => true,
+            'is_order_place_on_website' => true,
+            'is_show_contact'           => true,
         ], $settings);
 
         $businessSetting = BusinessSetting::create($mergedSettings);
@@ -71,12 +69,27 @@ class FrontStorefrontInquiryTest extends TestCase
         return [$business, $owner, $businessSetting];
     }
 
+    private function createCustomer(): User
+    {
+        return User::create([
+            'first_name'        => 'Customer',
+            'last_name'         => 'User',
+            'email'             => 'customer_' . uniqid() . '@example.com',
+            'contact'           => '98' . rand(10000000, 99999999),
+            'password'          => bcrypt('password'),
+            'role'              => 'User',
+            'is_contact_verify' => true,
+            'status'            => 'active',
+        ]);
+    }
+
     /**
-     * Test submitting a product inquiry as a guest creates inquiry and notifies business.
+     * Test submitting a product inquiry as an authenticated customer creates inquiry and notifies business.
      */
-    public function test_guest_can_submit_product_inquiry_and_business_is_notified(): void
+    public function test_authenticated_user_can_submit_product_inquiry_and_business_is_notified(): void
     {
         [$business, $owner] = $this->createBusinessSetup();
+        $customer = $this->createCustomer();
 
         $product = Product::create([
             'business_id' => $business->id,
@@ -90,7 +103,7 @@ class FrontStorefrontInquiryTest extends TestCase
             'status'      => 'active',
         ]);
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'name'         => 'Alice Wonder',
             'contact'      => '9876543210',
             'email'        => 'alice@example.com',
@@ -137,6 +150,7 @@ class FrontStorefrontInquiryTest extends TestCase
     public function test_can_submit_service_inquiry(): void
     {
         [$business, $owner] = $this->createBusinessSetup();
+        $customer = $this->createCustomer();
 
         $category = new Category();
         $category->forceFill([
@@ -156,7 +170,7 @@ class FrontStorefrontInquiryTest extends TestCase
             'status'      => 'active',
         ]);
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'name'         => 'Bob Builder',
             'contact'      => '9123456789',
             'email'        => 'bob@example.com',
@@ -188,8 +202,9 @@ class FrontStorefrontInquiryTest extends TestCase
     public function test_can_submit_contact_us_inquiry(): void
     {
         [$business, $owner] = $this->createBusinessSetup();
+        $customer = $this->createCustomer();
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'name'         => 'Charlie Chaplin',
             'contact'      => '9898989898',
             'email'        => 'charlie@example.com',
@@ -218,9 +233,9 @@ class FrontStorefrontInquiryTest extends TestCase
     public function test_cart_inquiry_creates_sources_without_creating_quotation(): void
     {
         [$business, $owner, $setting] = $this->createBusinessSetup([
-            'is_create_quotation_on_inquiry' => true,
-            'credit'                         => 100,
+            'credit' => 100,
         ]);
+        $customer = $this->createCustomer();
 
         $p1 = Product::create([
             'business_id' => $business->id,
@@ -242,7 +257,7 @@ class FrontStorefrontInquiryTest extends TestCase
             'status'      => 'active',
         ]);
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'name'         => 'Diana Prince',
             'contact'      => '9777777777',
             'email'        => 'diana@example.com',
@@ -280,13 +295,11 @@ class FrontStorefrontInquiryTest extends TestCase
     }
 
     /**
-     * Test inquiry endpoint enforces login when is_login_required is true.
+     * Test inquiry endpoint always enforces login for guests.
      */
-    public function test_inquiry_enforces_login_when_setting_is_enabled(): void
+    public function test_inquiry_always_requires_login_for_guests(): void
     {
-        [$business, $owner, $setting] = $this->createBusinessSetup([
-            'is_login_required' => true,
-        ]);
+        [$business] = $this->createBusinessSetup();
 
         // Guest submission should return 401 requires_login
         $guestResponse = $this->postJson(route('business.inquiry.store', $business->slug), [
@@ -302,15 +315,7 @@ class FrontStorefrontInquiryTest extends TestCase
         ]);
 
         // Logged-in user should succeed
-        $customer = User::create([
-            'first_name'        => 'Authenticated',
-            'last_name'         => 'User',
-            'email'             => 'auth_user_' . uniqid() . '@example.com',
-            'contact'           => '9998887776',
-            'password'          => bcrypt('password'),
-            'role'              => 'User',
-            'is_contact_verify' => true,
-        ]);
+        $customer = $this->createCustomer();
 
         $authResponse = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
             'inquiry_type' => 'contact_us',
@@ -329,9 +334,12 @@ class FrontStorefrontInquiryTest extends TestCase
     public function test_inquiry_validation_failure(): void
     {
         [$business] = $this->createBusinessSetup();
+        $customer = $this->createCustomer();
 
-        $response = $this->postJson(route('business.inquiry.store', $business->slug), [
-            // Missing name and contact
+        $response = $this->actingAs($customer, 'web')->postJson(route('business.inquiry.store', $business->slug), [
+            // Invalid contact number
+            'name'         => 'Test Customer',
+            'contact'      => 'invalid',
             'inquiry_type' => 'contact_us',
         ]);
 
