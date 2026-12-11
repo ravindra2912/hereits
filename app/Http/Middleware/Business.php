@@ -50,6 +50,8 @@ class Business
                     $request->session()->regenerateToken();
                     exit('Your business is not active, Please contact to Admin');
                 }
+                $activeBusinessId = (int) (session('current_business_details')->id ?? $user->business_id);
+                app(\App\Services\BusinessActivityService::class)->touch($activeBusinessId);
                 return $next($request);
             } elseif ($user->role == 'User') {
                 $businessId = $user->business_id;
@@ -338,6 +340,8 @@ class Business
                                 }
                             }
                         }
+
+                        app(\App\Services\BusinessActivityService::class)->touch((int) $businessId);
 
                         return $next($request);
                     }

@@ -36,6 +36,7 @@ class Expert
                 }
                 return redirect()->route('verify.contact');
             }
+            app(\App\Services\BusinessActivityService::class)->touch((int) Auth::guard('expert')->user()?->business_id);
             return $next($request);
         } else {
             if ($request->ajax()) {

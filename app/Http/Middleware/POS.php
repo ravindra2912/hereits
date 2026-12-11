@@ -67,6 +67,8 @@ class POS
             app(\App\Services\PosSessionService::class)->checkPeriodicSync($user);
         }
 
+        app(\App\Services\BusinessActivityService::class)->touch((int) (session('pos_business_id') ?: getPosBusinessId()));
+
         return $next($request);
     }
 }

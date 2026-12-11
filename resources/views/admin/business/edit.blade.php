@@ -60,8 +60,12 @@
 </div>
 
 <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
-  <div class="card-header py-3 bg-white border-bottom-0">
+  <div class="card-header py-3 bg-white border-bottom-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h5 class="m-0 font-weight-bold text-primary">Business Profile</h5>
+    <span class="badge bg-light text-dark border px-3 py-2">
+      <i class="bi bi-clock-history me-1 text-primary"></i>
+      Last Active: {{ $business->last_active_at ? $business->last_active_at->format('d M Y, h:i A') . ' (' . $business->last_active_at->diffForHumans() . ')' : 'Never' }}
+    </span>
   </div>
   <div class="card-body p-4 pt-0">
     <form action="{{ route('admin.business.update', $business->id) }}" data-action="redirect" class="formaction" method="POST" enctype="multipart/form-data">

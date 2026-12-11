@@ -21,6 +21,7 @@ class Business extends Model
 
     protected $casts = [
         'is_contact_verify' => 'boolean',
+        'last_active_at' => 'datetime',
     ];
 
     protected static function booted(): void

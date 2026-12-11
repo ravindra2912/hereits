@@ -38,6 +38,7 @@
             <th>Category</th>
             <th width="15%">Address</th>
             <th>Contact</th>
+            <th>Last Active</th>
             <th>Status</th>
             <th>Action</th>
           </tr>
@@ -122,6 +123,10 @@
                 <div class="col-md-6 mb-2">
                   <small class="text-muted d-block">Business Type</small>
                   <span id="view_business_type" class="fw-bold"></span>
+                </div>
+                <div class="col-md-12 mb-2">
+                  <small class="text-muted d-block">Last Active</small>
+                  <span id="view_business_last_active" class="fw-bold">N/A</span>
                 </div>
                 <div class="col-md-12 mb-2">
                   <small class="text-muted d-block">Address</small>
@@ -243,6 +248,11 @@
           name: 'contact'
         },
         {
+          data: 'last_active_at',
+          name: 'last_active_at',
+          searchable: false
+        },
+        {
           data: 'status',
           name: 'status',
           className: 'text-center'
@@ -280,6 +290,7 @@
             $('#view_business_status').text(business.status.toUpperCase()).removeClass('bg-success bg-warning').addClass(statusClass);
 
             $('#view_business_contact').text(business.contact || 'N/A');
+            $('#view_business_last_active').text(business.last_active_formatted || 'Never');
             var fullAddress = business.address || '';
             if (business.city) fullAddress += ', ' + business.city.name;
             if (business.state) fullAddress += ', ' + business.state.name;

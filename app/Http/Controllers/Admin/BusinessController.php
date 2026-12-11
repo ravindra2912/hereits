@@ -22,7 +22,7 @@ class BusinessController extends Controller
         if ($request->ajax()) {
 
             $data = Business::with(['owner', 'businessCategory'])
-                ->select('id', 'owner_id', 'business_category_id', 'slug', 'name', 'business_image', 'business_logo', 'address', 'contact', 'status');
+                ->select('id', 'owner_id', 'business_category_id', 'slug', 'name', 'business_image', 'business_logo', 'address', 'contact', 'status', 'last_active_at');
 
             return Datatables::of($data)
                 ->addIndexColumn()
@@ -41,6 +41,13 @@ class BusinessController extends Controller
                 ->addColumn('status', function ($row) {
                     return '<span class="badge bg-' . ($row->status == 'active' ? 'success' : 'warning') . '">' . ucfirst($row->status) . '</span>';
                 })
+                ->editColumn('last_active_at', function ($row) {
+                    if (!$row->last_active_at) {
+                        return '<span class="text-muted small">Never</span>';
+                    }
+                    return '<div class="small fw-semibold text-dark">' . e($row->last_active_at->format('d M Y, h:i A')) . '</div>'
+                        . '<div class="text-muted" style="font-size: 11px;">' . e($row->last_active_at->diffForHumans()) . '</div>';
+                })
                 ->addColumn('action', function ($row) {
                     $url = route('admin.business.destroy', $row->id);
                     $url = "'" . $url . "'";
@@ -54,7 +61,7 @@ class BusinessController extends Controller
                     </button -->
                     </div>';
                 })
-                ->rawColumns(['action', 'owner', 'img', 'status'])
+                ->rawColumns(['action', 'owner', 'img', 'status', 'last_active_at'])
                 ->make(true);
         }
         return view('admin.business.index');
@@ -183,7 +190,8 @@ class BusinessController extends Controller
             'city_id',
             'state_id',
             'pincode',
-            'rating'
+            'rating',
+            'last_active_at'
         )->with([
             'owner' => function ($q) {
                 $q->select('id', 'first_name', 'last_name', 'contact');
@@ -213,9 +221,14 @@ class BusinessController extends Controller
             ->withCount(['products', 'services', 'bookings'])
             ->findOrFail($id);
 
+        $businessData = $business->toArray();
+        $businessData['last_active_formatted'] = $business->last_active_at
+            ? $business->last_active_at->format('d M Y, h:i A') . ' (' . $business->last_active_at->diffForHumans() . ')'
+            : 'Never';
+
         return response()->json([
             'success' => true,
-            'data' => $business
+            'data' => $businessData
         ]);
     }
 
