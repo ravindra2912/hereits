@@ -134,7 +134,7 @@ class BusinessController extends Controller
                             $categoryRelations = [];
                             if ($isEcommerce) {
                                 $categoryRelations['products'] = function ($pq) {
-                                    $pq->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'category_id', 'label_id', 'business_id')
+                                    $pq->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'quantity', 'category_id', 'label_id', 'business_id')
                                         ->with(['firstTwoImage:id,product_id,image_url', 'category:id,name'])
                                         ->where('status', 'active')
                                         ->limit(6);
@@ -154,7 +154,7 @@ class BusinessController extends Controller
 
                     if ($isEcommerce) {
                         $itemRelations['product'] = function ($pq) {
-                            $pq->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'category_id', 'label_id', 'business_id')
+                            $pq->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'quantity', 'category_id', 'label_id', 'business_id')
                                 ->with(['firstTwoImage:id,product_id,image_url', 'category:id,name'])
                                 ->where('status', 'active');
                         };
@@ -205,7 +205,7 @@ class BusinessController extends Controller
                             ->where('status', 'active')
                             ->limit(3)
                             ->whereHas('products', fn($q) => $q->where('status', 'active')->where('business_id', $business->id))
-                            ->with(['products' => fn($q) => $q->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'category_id', 'label_id', 'business_id')
+                            ->with(['products' => fn($q) => $q->select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'quantity', 'category_id', 'label_id', 'business_id')
                                 ->with(['firstTwoImage:id,product_id,image_url', 'category:id,name'])
                                 ->where('status', 'active')
                                 ->where('business_id', $business->id)])
@@ -239,7 +239,7 @@ class BusinessController extends Controller
                                 $category->setRelation('services', $category->services->take(4));
                             });
                     } elseif ($section->section_type === 'products') {
-                        $section->custom_items = Product::select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'category_id', 'label_id', 'business_id')
+                        $section->custom_items = Product::select('id', 'name', 'slug', 'description', 'price', 'sell_price', 'max_price', 'min_price', 'price_type', 'quantity', 'category_id', 'label_id', 'business_id')
                             ->with(['firstTwoImage:id,product_id,image_url', 'category:id,name'])
                             ->where('business_id', $business->id)
                             ->where('status', 'active')

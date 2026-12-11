@@ -348,4 +348,71 @@ class FrontStorefrontInquiryTest extends TestCase
             'status' => 'error',
         ]);
     }
+
+    /**
+     * Test Add to Cart and Cart Send Inquiry render when is_ecommerce_system is enabled
+     * even if is_order_place_on_website and is_show_contact are disabled.
+     */
+    public function test_add_to_cart_and_cart_inquiry_render_without_is_show_contact(): void
+    {
+        [$business] = $this->createBusinessSetup([
+            'is_ecommerce_system'       => true,
+            'is_order_place_on_website' => false,
+            'is_show_contact'           => false,
+        ]);
+
+        $fixProduct = Product::create([
+            'business_id' => $business->id,
+            'name'        => 'Fix Price Item',
+            'slug'        => 'fix-item-' . uniqid(),
+            'price'       => 200.00,
+            'sell_price'  => 180.00,
+            'price_type'  => 'FixPrice',
+            'quantity'    => 5,
+            'status'      => 'active',
+        ]);
+
+        $rangeProduct = Product::create([
+            'business_id' => $business->id,
+            'name'        => 'Range Price Item',
+            'slug'        => 'range-item-' . uniqid(),
+            'price_type'  => 'PriceInRange',
+            'min_price'   => 100.00,
+            'max_price'   => 300.00,
+            'quantity'    => 5,
+            'status'      => 'active',
+        ]);
+
+        $homeSection = \App\Models\HomeSection::create([
+            'business_id'         => $business->id,
+            'section_type'        => 'products',
+            'item_selection_type' => 'random',
+            'status'              => 'active',
+            'sort_order'          => 1,
+        ]);
+
+        \Illuminate\Support\Facades\Cache::forget("business_{$business->id}_custom_home_sections");
+
+        // 1. Business home page custom products section
+        $homeRes = $this->get(route('business-details', $business->slug));
+        $homeRes->assertStatus(200);
+        $homeRes->assertSee('Add to Cart');
+        $homeRes->assertSee('cart-inquiry-btn');
+
+        // 2. Business products listing page
+        $productsRes = $this->get(route('business-products', $business->slug));
+        $productsRes->assertStatus(200);
+        $productsRes->assertSee('Add to Cart');
+        $productsRes->assertSee('open-inquiry-modal');
+        $productsRes->assertSee('cart-inquiry-btn');
+
+        // 3. Product details page
+        $detailRes = $this->get(route('product-detail', [
+            'business_slug' => $business->slug,
+            'product_slug'  => $fixProduct->slug,
+        ]));
+        $detailRes->assertStatus(200);
+        $detailRes->assertSee('Add to Cart');
+        $detailRes->assertSee('cart-inquiry-btn');
+    }
 }

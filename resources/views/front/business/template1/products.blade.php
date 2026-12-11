@@ -153,7 +153,7 @@
                             <button class="btn btn-secondary btn_sm w-100 rounded-pill py-2 shadow-sm" disabled>
                             <i class="bi bi-x-circle me-1"></i> <span class="small">Out of Stock</span>
                             </button>
-                            @elseif(in_array($product->price_type, ['PriceInRange', 'WithoutPrice']) && isset($setting) && $setting->is_order_place_on_website)
+                            @elseif(in_array($product->price_type, ['PriceInRange', 'WithoutPrice']))
                             <button type="button" class="btn btn-success btn_sm w-100 rounded-pill py-2 text-center text-white open-inquiry-modal"
                                 data-inquiry-type="product"
                                 data-source-id="{{ $product->id }}"
@@ -162,7 +162,7 @@
                             </button>
                             @else
                             <div class="cart-control-wrapper mt-3" data-product-id="{{ $product->id }}">
-                                @if (isset($setting) && ($setting->is_order_place_on_website || ($setting->is_show_contact && !empty($business->contact))))
+                                @if (isset($setting) && $setting->is_ecommerce_system)
                                 <!-- Add to Cart Button -->
                                 <button class="btn btn-primary btn_sm w-100 rounded-pill add-to-cart-btn-main add-to-cart py-2 shadow-sm"
                                     data-type="product"

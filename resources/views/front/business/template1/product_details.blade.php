@@ -256,7 +256,7 @@
 
                 <div class="quantity-section d-flex align-items-center gap-4 mb-4 pt-3 border-top">
                     @if($product->quantity === null || $product->quantity > 0)
-                        @if (isset($setting) && ($setting->is_order_place_on_website || ($setting->is_show_contact && !empty($business->contact))))
+                        @if (isset($setting) && $setting->is_ecommerce_system)
                             <div>
                                 <label class="form-label d-block small fw-bold text-muted text-uppercase mb-2 ls-1" style="font-size: 0.7rem;">Select Quantity</label>
                                 <div class="quantity-picker d-flex align-items-center bg-white border rounded-pill shadow-sm p-1" style="width: fit-content;">
@@ -297,7 +297,7 @@
                                     <i class="bi bi-chat-dots me-2"></i> Inquiry
                                 </button>
                             @else
-                                @if (isset($setting) && ($setting->is_order_place_on_website || ($setting->is_show_contact && !empty($business->contact))))
+                                @if (isset($setting) && $setting->is_ecommerce_system)
                                     <button class="btn btn-primary btn-lg rounded-pill add-to-cart-btn add-to-cart w-100 text-nowrap"
                                         data-type="product"
                                         data-id="{{ $product->id }}"
