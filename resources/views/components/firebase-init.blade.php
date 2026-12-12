@@ -9,8 +9,8 @@
         messagingSenderId: "{{ config('services.firebase.messaging_sender_id') }}",
         appId: "{{ config('services.firebase.app_id') }}",
         vapidKey: "{{ config('services.firebase.vapid_key') }}",
-        isAuthenticated: {{ auth()->check() || auth('admin')->check() ? 'true' : 'false' }},
-        authId: "{{ auth()->id() ?? (auth('admin')->id() ?? '') }}",
+        isAuthenticated: {{ auth()->check() || auth('pos')->check() || auth('expert')->check() || auth('admin')->check() ? 'true' : 'false' }},
+        authId: "{{ auth()->id() ?? (auth('pos')->id() ?? (auth('expert')->user()?->user_id ?? (auth('admin')->id() ?? ''))) }}",
         csrfToken: "{{ csrf_token() }}"
     };
 </script>

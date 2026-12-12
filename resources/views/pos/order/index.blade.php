@@ -195,8 +195,10 @@
         });
 
         // View Detail Popup
-        $(document).on('click', '.view-order-btn', function() {
-            let id = $(this).data('id');
+        function openPosOrderDetailModal(id) {
+            if (!id) {
+                return;
+            }
             let modal = $('#orderDetailModal');
             let container = $('#modal_content_container');
             let loader = $('#modal_content_loader');
@@ -208,8 +210,21 @@
             $.get("{{ url('pos-manager/order') }}/" + id, function(html) {
                 loader.addClass('d-none');
                 container.html(html);
+            }).fail(function(xhr) {
+                loader.addClass('d-none');
+                let msg = xhr.responseJSON ? xhr.responseJSON.message : 'Failed to load order details.';
+                container.html('<div class="alert alert-danger m-3">' + msg + '</div>');
             });
+        }
+
+        $(document).on('click', '.view-order-btn', function() {
+            openPosOrderDetailModal($(this).data('id'));
         });
+
+        let urlOrderId = new URLSearchParams(window.location.search).get('order_id');
+        if (urlOrderId && /^\d+$/.test(urlOrderId)) {
+            openPosOrderDetailModal(urlOrderId);
+        }
 
         // Edit Order Popup
         $(document).on('click', '.edit-order-btn, .edit-order-from-view-btn', function() {

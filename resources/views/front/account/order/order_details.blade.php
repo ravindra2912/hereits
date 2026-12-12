@@ -113,7 +113,7 @@
                     @endif
                 </div>
 
-                @if($order->payment_status == 'pending' && !$order->transaction_id)
+                @if($order->payment_status == 'pending' && !$order->transaction_id && !empty($businessSetting?->accept_online_payments) && !in_array($order->order_status, ['canceled', 'canceled_by_user']))
                 <div class="mt-3">
                     <a href="{{ route('payment.show', ['type' => 'order', 'source_id' => encryptId($order->id)]) }}" target="_blank" class="btn btn-primary rounded-pill px-3 py-2 w-100 fw-semibold text-white">
                         <i class="fas fa-credit-card me-2"></i> Make Payment

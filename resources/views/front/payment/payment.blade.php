@@ -320,6 +320,18 @@
     <!-- JS Scripts -->
     <script src="{{ asset('assets/common/js/jquery.min.js') }}?v={{ filemtime(public_path('assets/common/js/jquery.min.js')) }}"></script>
     <script src="{{ asset('assets/common/js/bootstrap.bundle.min.js') }}?v={{ filemtime(public_path('assets/common/js/bootstrap.bundle.min.js')) }}"></script>
+    @if(!empty($business->slug))
+    <script>
+        (function () {
+            var cartKey = 'brandbatao_cart_' + @json($business->slug);
+            try {
+                localStorage.removeItem(cartKey);
+            } catch (e) {}
+            var isSecure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = cartKey + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax' + isSecure;
+        })();
+    </script>
+    @endif
     @if ($paymentConfig && $paymentConfig->payment_method === 'razorpay' && !empty($razorpayOrder) && !empty($razorpayKeyId))
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>

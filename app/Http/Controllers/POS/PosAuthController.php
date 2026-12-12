@@ -53,6 +53,31 @@ class PosAuthController extends Controller
                 ], 403);
             }
 
+            $fcmToken = $request->fcm_token ?? $request->notification_token;
+            if (!empty($fcmToken)) {
+                $user->fcm_token = $fcmToken;
+                $user->notification_token = $fcmToken;
+                $user->save();
+
+                $deviceId = $request->device_id ?? md5($request->userAgent() ?? 'web');
+                $deviceName = $request->device_name ?? substr($request->userAgent() ?? 'Browser', 0, 50);
+                $platform = $request->platform ?? 'web';
+
+                \App\Models\UserDevice::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'device_id' => $deviceId,
+                    ],
+                    [
+                        'fcm_token' => $fcmToken,
+                        'platform' => $platform,
+                        'device_name' => $deviceName,
+                        'last_seen_at' => now(),
+                        'is_active' => true,
+                    ]
+                );
+            }
+
             // Synchronize all POS session data via PosSessionService
             $this->posSessionService->syncAll($user);
 

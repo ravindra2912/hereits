@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Models\AppointmentBooking;
 use App\Models\Business;
 use App\Models\BusinessInquiry;
+use App\Models\Order;
 use App\Models\ReviewAndRating;
 use App\Models\User;
 use App\Observers\AppointmentBookingObserver;
 use App\Observers\BusinessObserver;
 use App\Observers\BusinessInquiryObserver;
+use App\Observers\OrderObserver;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use App\Observers\ReviewAndRatingObserver;
@@ -76,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         AppointmentBooking::observe(AppointmentBookingObserver::class);
         Business::observe(BusinessObserver::class);
         BusinessInquiry::observe(BusinessInquiryObserver::class);
+        Order::observe(OrderObserver::class);
 
         Passport::tokensExpireIn(now()->addDays(15));
         Passport::refreshTokensExpireIn(now()->addDays(30));

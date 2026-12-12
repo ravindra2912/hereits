@@ -9,10 +9,30 @@ $(document).ready(function () {
 
         init() {
             window.brandBataoCart = this;
+
+            const clearSlug = $('meta[name="clear-cart-slug"]').attr('content');
+            if (clearSlug) {
+                const clearKey = 'brandbatao_cart_' + clearSlug;
+                try {
+                    localStorage.removeItem(clearKey);
+                } catch (e) {}
+                this.setCookie(clearKey, '', -1);
+            }
+
             this.loadCart();
             this.render();
             this.bindEvents();
             this.checkPageContext();
+
+            const self = this;
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    self.items = [];
+                    self.loadCart();
+                    self.render();
+                    self.checkPageContext();
+                }
+            });
 
             const pendingRedirect = sessionStorage.getItem('pending_redirect_url');
             if (pendingRedirect && parseInt($('meta[name="user-logged-in"]').attr('content') || 0) === 1) {
@@ -48,6 +68,8 @@ $(document).ready(function () {
                     } catch (e) {
                         this.items = [];
                     }
+                } else {
+                    this.items = [];
                 }
             }
         },

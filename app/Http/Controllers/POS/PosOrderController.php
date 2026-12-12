@@ -465,6 +465,7 @@ class PosOrderController extends Controller
 
         $user = Auth::guard('pos')->user();
         $business_id = getPosBusinessId();
+        $statusVariants = getPosAllowedOrderStatusQueryVariants();
         $validStaffIds = $this->getStaffList($business_id)->pluck('id')->all();
 
         $request->validate([

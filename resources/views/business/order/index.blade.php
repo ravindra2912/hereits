@@ -269,8 +269,10 @@
         });
 
         // Open Modal and Load Content
-        $(document).on('click', '.edit-order-btn', function() {
-            var orderId = $(this).data('id');
+        function openOrderEditModal(orderId) {
+            if (!orderId) {
+                return;
+            }
             var modal = $('#editOrderModal');
             var body = $('#editOrderModalBody');
 
@@ -291,7 +293,16 @@
                     body.html('<div class="alert alert-danger">Failed to load order details.</div>');
                 }
             });
+        }
+
+        $(document).on('click', '.edit-order-btn', function() {
+            openOrderEditModal($(this).data('id'));
         });
+
+        var urlOrderId = new URLSearchParams(window.location.search).get('order_id');
+        if (urlOrderId && /^\d+$/.test(urlOrderId)) {
+            openOrderEditModal(urlOrderId);
+        }
         // Custom callback for ajax.js to refresh the table without page reload
         window.responce = function(result) {
             if (result.success) {

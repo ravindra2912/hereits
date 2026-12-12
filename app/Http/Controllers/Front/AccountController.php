@@ -403,7 +403,8 @@ class AccountController extends Controller
             ->where('customer_id', Auth::user()->id)
             ->with(['business:id,name', 'items', 'transactions'])
             ->firstOrFail();
-        return view('front.account.order.order_details', compact('order'));
+        $businessSetting = getBusinessSettings($order->business_id);
+        return view('front.account.order.order_details', compact('order', 'businessSetting'));
     }
 
     public function quotations(Request $request): View

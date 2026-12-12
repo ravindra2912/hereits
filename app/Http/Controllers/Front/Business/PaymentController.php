@@ -17,13 +17,17 @@ class PaymentController extends Controller
             $realId = decryptId($source_id);
             $order = Order::select('id', 'business_id', 'payment_status', 'total', 'invoice_number')
                 ->with(['business' => function ($q) {
-                    $q->select('id', 'name', 'business_logo');
+                    $q->select('id', 'name', 'slug', 'business_logo');
                 }])
                 ->where('id', $realId)
                 ->firstOrFail();
             $business = $order->business;
             $setting = getBusinessSettings($business->id);
 
+            // If online payments are disabled for this business, skip payment page and show order success
+            if (!$setting->accept_online_payments) {
+                return redirect()->route('payment.order-success', ['type' => $type, 'source_id' => $source_id]);
+            }
 
             // If already paid, redirect straight to order success
             if ($order->payment_status === 'paid') {
@@ -84,6 +88,14 @@ class PaymentController extends Controller
                 ->firstOrFail();
 
             // Strict security constraint: Retrieve credentials ONLY for the business owning this order
+            $setting = getBusinessSettings($order->business_id);
+            if (!$setting->accept_online_payments) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => 'Online payment is not accepted by this business.'], 422);
+                }
+                return redirect()->route('payment.order-success', ['type' => $type, 'source_id' => $source_id]);
+            }
+
             $paymentConfig = \App\Models\BusinessPaymentConfiguration::where('business_id', $order->business_id)
                 ->where('payment_method', 'razorpay')
                 ->first();
@@ -200,6 +212,12 @@ class PaymentController extends Controller
                 ->where('id', $realId)
                 ->firstOrFail();
             $business = $order->business;
+            $setting = getBusinessSettings($business->id);
+
+            if (!$setting->accept_online_payments) {
+                return redirect()->route('payment.order-success', ['type' => $type, 'source_id' => $source_id])
+                    ->with('error', 'Online payment is not accepted by this business.');
+            }
 
             // If already paid or already submitted, redirect to order success
             if ($order->payment_status === 'paid' || BusinessTransactions::where('source_id', $realId)->where('type', 'order')->exists()) {

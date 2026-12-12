@@ -420,6 +420,16 @@ class QuotationRepository
             $customerName = $quotation->customer_name ?: ($businessCustomer?->customer_name ?: null);
             $customerContact = $quotation->customer_contact ?: ($businessCustomer?->contact ?: null);
 
+            if (!$orderCustomerId && !empty($customerContact)) {
+                $digits = preg_replace('/[^0-9]/', '', (string) $customerContact);
+                $tenDigit = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+                if (!empty($tenDigit)) {
+                    $orderCustomerId = User::where('status', 'active')
+                        ->whereIn('contact', array_unique(array_filter([$customerContact, $digits, $tenDigit])))
+                        ->value('id');
+                }
+            }
+
             if (empty($customerName) && $orderCustomerId) {
                 $customer = User::select('first_name', 'last_name', 'contact')->find($orderCustomerId);
                 if ($customer) {

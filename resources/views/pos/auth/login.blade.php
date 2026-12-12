@@ -363,6 +363,10 @@
 
                 <form action="{{ route('pos.login.submit') }}" method="POST" class="formaction" data-action="redirect" id="posLoginForm">
                     @csrf
+                    <input type="hidden" name="fcm_token" value="">
+                    <input type="hidden" name="device_id" value="">
+                    <input type="hidden" name="device_name" value="">
+                    <input type="hidden" name="platform" value="web">
                     <div class="input-wrapper">
                         <i class="fas fa-user"></i>
                         <input type="text" id="email" name="email" class="form-control required" placeholder="Mobile Number or Email" required autofocus>
@@ -469,6 +473,7 @@
             }
         });
     </script>
+    <x-firebase-init />
 </body>
 
 </html>

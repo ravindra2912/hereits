@@ -14,6 +14,7 @@ use App\Models\UserActivityHistory;
 use App\Models\BusinessTransactions;
 use App\Models\State;
 use App\Models\StateViseDeliveryCharge;
+use App\Models\User;
 use App\Services\CreditService;
 use App\Services\BusinessTransactionService;
 use App\Services\UserActivityHistoryService;
@@ -205,9 +206,14 @@ class PosSaleController extends Controller
 
             $total = max(0, ($subtotal + $delivery_charge) - $discount);
 
+            $customerId = User::where('contact', $request->customer_contact)
+                ->where('status', 'active')
+                ->value('id');
+
             $order = Order::create([
                 'business_id' => $business_id,
                 'created_user_id' => $user->id,
+                'customer_id' => $customerId,
                 'invoice_number' => $invoice_number,
                 'order_source' => 'pos',
                 'order_type' => $request->order_type,

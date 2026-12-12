@@ -251,9 +251,17 @@ class CheckoutController extends Controller
             DB::commit();
 
             // Clear cart cookie
-            Cookie::queue(Cookie::forget($cartCookieName));
+            Cookie::queue(Cookie::forget($cartCookieName, '/'));
 
-            return redirect()->route('payment.show', ['type' => 'order', 'source_id' => encryptId($order->id)])->with('success', 'Order placed successfully.');
+            if ($request->payment_method === 'online' && $setting->accept_online_payments) {
+                return redirect()->route('payment.show', ['type' => 'order', 'source_id' => encryptId($order->id)])
+                    ->with('success', 'Order placed successfully.')
+                    ->with('clear_cart_slug', $business->slug);
+            }
+
+            return redirect()->route('payment.order-success', ['type' => 'order', 'source_id' => encryptId($order->id)])
+                ->with('success', 'Order placed successfully.')
+                ->with('clear_cart_slug', $business->slug);
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Something went wrong while placing your order. Please try again.');

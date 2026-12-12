@@ -30,6 +30,9 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="user-logged-in" content="{{ Auth::check() ? '1' : '0' }}">
+    @if(session('clear_cart_slug'))
+    <meta name="clear-cart-slug" content="{{ session('clear_cart_slug') }}">
+    @endif
 
     <meta name="description" content="{{ isset($seo['description']) ? $seo['description'] : trim($__env->yieldContent('meta_description')) }}">
     <meta name="keywords" content="{{ isset($seo['keywords']) ? $seo['keywords'] : trim($__env->yieldContent('meta_keywords')) }}">

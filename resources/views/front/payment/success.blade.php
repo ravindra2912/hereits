@@ -70,17 +70,23 @@
                         Unfortunately, the payment details for invoice <span class="fw-bold text-dark">{{ $order->invoice_number }}</span> have been marked as failed or invalid. Please check your transaction details and contact the merchant.
                     </p>
                     @else
-                    @if($transaction && $transaction->type == 'order')
                     <h2 class="fw-bold mb-3 text-dark">Order Placed Successfully!</h2>
                     <p class="text-muted fs-5 mb-4">
                         Thank you for your order. Your invoice number is <span class="fw-bold text-dark">{{ $order->invoice_number }}</span>.
                     </p>
-                    @else
-                    <h2 class="fw-bold mb-3 text-dark">Payment Received Successfully!</h2>
-                    @endif
                     @endif
 
-                    @if($transaction && $transaction->payment_type == 'online' && $transaction->payment_gateway == 'manual_upi' && $transaction->status == 'pending')
+                    @if(!$transaction)
+                    <div class="my-4 p-4 border rounded-4 bg-light text-center shadow-sm">
+                        <div class="mb-2">
+                            <i class="fas fa-money-bill-wave text-success" style="font-size: 2.5rem;"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-2">Cash on Delivery</h6>
+                        <p class="text-muted small mb-0">
+                            Your order has been placed. Please keep the payment ready at the time of delivery.
+                        </p>
+                    </div>
+                    @elseif($transaction && $transaction->payment_type == 'online' && $transaction->payment_gateway == 'manual_upi' && $transaction->status == 'pending')
                     <div class="my-4 p-4 border rounded-4 bg-light text-center shadow-sm">
                         <div class="mb-2">
                             <i class="fas fa-clock text-warning" style="font-size: 2.5rem;"></i>
@@ -120,6 +126,18 @@
     <!-- JS Scripts -->
     <script src="{{ asset('assets/common/js/jquery.min.js') }}?v={{ filemtime(public_path('assets/common/js/jquery.min.js')) }}"></script>
     <script src="{{ asset('assets/common/js/bootstrap.bundle.min.js') }}?v={{ filemtime(public_path('assets/common/js/bootstrap.bundle.min.js')) }}"></script>
+    @if(!empty($business->slug))
+    <script>
+        (function () {
+            var cartKey = 'brandbatao_cart_' + @json($business->slug);
+            try {
+                localStorage.removeItem(cartKey);
+            } catch (e) {}
+            var isSecure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = cartKey + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax' + isSecure;
+        })();
+    </script>
+    @endif
 </body>
 
 </html>

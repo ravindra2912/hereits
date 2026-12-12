@@ -16,12 +16,38 @@ use Illuminate\Support\Facades\Log;
 class FirebaseNotificationService
 {
     /**
+     * Resolve the Firebase service account credentials file path.
+     */
+    private static function resolveCredentialsPath(): string
+    {
+        $configuredPath = config('services.firebase.credentials');
+        if ($configuredPath) {
+            $resolved = (str_starts_with($configuredPath, '/') || preg_match('/^[A-Za-z]:[\\\\\/]/', $configuredPath))
+                ? $configuredPath
+                : base_path($configuredPath);
+
+            if (file_exists($resolved)) {
+                return $resolved;
+            }
+        }
+
+        foreach (['firebase_credentials.json', 'firebase-credentials.json', 'storage/app/firebase/firebase_credentials.json'] as $candidate) {
+            $fullPath = base_path($candidate);
+            if (file_exists($fullPath)) {
+                return $fullPath;
+            }
+        }
+
+        return $configuredPath ? base_path($configuredPath) : base_path('firebase-credentials.json');
+    }
+
+    /**
      * Get or generate a cached Google OAuth2 Access Token for FCM HTTP v1.
      */
     public static function getAccessToken(): ?string
     {
         return Cache::remember('fcm_v1_access_token', 3300, function () {
-            $credentialsPath = config('services.firebase.credentials') ?: base_path('firebase-credentials.json');
+            $credentialsPath = self::resolveCredentialsPath();
 
             if (!file_exists($credentialsPath)) {
                 Log::warning("FCM Error: Credentials file not found at [{$credentialsPath}].");
@@ -89,7 +115,7 @@ class FirebaseNotificationService
 
         $projectId = config('services.firebase.project_id');
         if (!$projectId) {
-            $credentialsPath = config('services.firebase.credentials') ?: base_path('firebase-credentials.json');
+            $credentialsPath = self::resolveCredentialsPath();
             if (file_exists($credentialsPath)) {
                 $serviceAccount = json_decode(file_get_contents($credentialsPath), true);
                 $projectId = $serviceAccount['project_id'] ?? null;
