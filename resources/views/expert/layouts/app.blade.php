@@ -55,6 +55,7 @@
     <script src="{{ asset('assets/common/js/toastr.min.js') }}?v={{ filemtime(public_path('assets/common/js/toastr.min.js')) }}"></script>
     <script src="{{ asset('assets/common/js/ajax.js') }}?v={{ filemtime(public_path('assets/common/js/ajax.js')) }}"></script>
     <script src="{{ asset('assets/expert/js/app.js') }}?v={{ filemtime(public_path('assets/expert/js/app.js')) }}"></script>
+    <x-firebase-init />
 </body>
 
 </html>

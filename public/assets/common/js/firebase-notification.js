@@ -168,6 +168,10 @@ import { isSupported, getMessaging, getToken, onMessage } from "https://www.gsta
 
         // 7. Foreground Message Listener (when user is active on the tab)
         onMessage(messaging, function (payload) {
+            if (document.visibilityState && document.visibilityState !== 'visible') {
+                return;
+            }
+
             const title = payload.notification?.title || payload.data?.title || 'Notification';
             const body = payload.notification?.body || payload.data?.body || payload.data?.message || '';
             const targetUrl = payload.fcmOptions?.link || payload.data?.click_url || payload.data?.url || '';

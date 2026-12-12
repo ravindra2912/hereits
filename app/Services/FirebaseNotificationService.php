@@ -149,8 +149,8 @@ class FirebaseNotificationService
                     'notification' => [
                         'title' => $title,
                         'body'  => $message,
-                        'icon'  => asset('assets/front/images/logo.png'),
-                        'badge' => asset('assets/front/images/logo.png'),
+                        'icon'  => asset('assets/images/logo.png'),
+                        'badge' => asset('assets/images/fevicon-icon.png'),
                     ],
                     'fcm_options' => [
                         'link' => $redirectUrl ?: url('/'),

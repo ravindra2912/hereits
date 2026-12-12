@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="{{ asset('assets/common/css/bootstrap.min.css') }}" ?v={{ filemtime(public_path('assets/common/css/bootstrap.min.css')) }}">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="{{ asset('assets/front/vendor/font-awesome/css/all.min.css') }}?v={{ filemtime(public_path('assets/front/vendor/font-awesome/css/all.min.css')) }}">
+    <!-- Toastr -->
+    <link href="{{ asset('assets/common/css/toastr.min.css') }}?v={{ filemtime(public_path('assets/common/css/toastr.min.css')) }}" rel="stylesheet" />
 
     <style>
         body {
@@ -320,6 +322,8 @@
     <!-- JS Scripts -->
     <script src="{{ asset('assets/common/js/jquery.min.js') }}?v={{ filemtime(public_path('assets/common/js/jquery.min.js')) }}"></script>
     <script src="{{ asset('assets/common/js/bootstrap.bundle.min.js') }}?v={{ filemtime(public_path('assets/common/js/bootstrap.bundle.min.js')) }}"></script>
+    <script src="{{ asset('assets/common/js/toastr.min.js') }}?v={{ filemtime(public_path('assets/common/js/toastr.min.js')) }}"></script>
+    <x-firebase-init />
     @if(!empty($business->slug))
     <script>
         (function () {

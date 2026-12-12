@@ -31,7 +31,7 @@ if (projectId) {
             const notificationOptions = {
                 body: body,
                 icon: payload.notification?.icon || '/assets/images/logo.png',
-                badge: payload.notification?.badge || '/assets/images/badge.png',
+                badge: payload.notification?.badge || '/assets/images/fevicon-icon.png',
                 data: {
                     click_url: targetUrl
                 }

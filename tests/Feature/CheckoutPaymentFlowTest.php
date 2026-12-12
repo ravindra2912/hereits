@@ -162,7 +162,7 @@ class CheckoutPaymentFlowTest extends TestCase
             ->get(route('payment.show', ['type' => 'order', 'source_id' => $encryptedId]));
         $this->assertRedirectsToOrderSuccess($showResponse, $order);
 
-        // Order success page should show Order Placed Successfully, Cash on Delivery, and clear cart storage
+        // Order success page should show Order Placed Successfully, Cash on Delivery, clear cart storage, and initialize Firebase notifications
         $successPage = $this->actingAs($customer, 'web')
             ->get(route('payment.order-success', ['type' => 'order', 'source_id' => $encryptedId]));
         $successPage->assertStatus(200)
@@ -170,7 +170,8 @@ class CheckoutPaymentFlowTest extends TestCase
             ->assertSee('Cash on Delivery')
             ->assertSee($order->invoice_number)
             ->assertSee("localStorage.removeItem(cartKey)", false)
-            ->assertSee($business->slug, false);
+            ->assertSee($business->slug, false)
+            ->assertSee('toastr.min.js', false);
 
         // Customer order details page should not show Make Payment button when online payments are disabled
         $detailsPage = $this->actingAs($customer, 'web')
@@ -198,12 +199,13 @@ class CheckoutPaymentFlowTest extends TestCase
         $onlineOrder = Order::where('business_id', $business->id)->latest('id')->firstOrFail();
         $onlineEncryptedId = $this->assertRedirectsToPaymentShow($onlineResponse, $onlineOrder);
 
-        // Payment page also clears cart localStorage/cookie immediately
+        // Payment page also clears cart localStorage/cookie immediately and loads toastr for foreground notifications
         $this->actingAs($customer, 'web')
             ->get(route('payment.show', ['type' => 'order', 'source_id' => $onlineEncryptedId]))
             ->assertStatus(200)
             ->assertSee('localStorage.removeItem(cartKey)', false)
-            ->assertSee($business->slug, false);
+            ->assertSee($business->slug, false)
+            ->assertSee('toastr.min.js', false);
 
         // Customer order details shows Make Payment button for online-enabled store
         $this->actingAs($customer, 'web')
