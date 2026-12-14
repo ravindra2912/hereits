@@ -83,6 +83,33 @@
                         </div>
                         <small class="text-muted mt-2 d-block px-2">Default credits deducted from business wallet for each created quotation.</small>
                     </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">WhatsApp Message Charge per Order</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light rounded-start-pill border-end-0 px-3"><i class="bi bi-whatsapp"></i></span>
+                            <input type="number" step="0.01" min="0" name="whatsapp_message_charge_for_per_order" class="form-control border-start-0 rounded-end-pill px-3" value="{{ $setting->whatsapp_message_charge_for_per_order ?? 0 }}" required>
+                        </div>
+                        <small class="text-muted mt-2 d-block px-2">WhatsApp message charge deducted per order.</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">WhatsApp Message Charge per Appointment</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light rounded-start-pill border-end-0 px-3"><i class="bi bi-whatsapp"></i></span>
+                            <input type="number" step="0.01" min="0" name="whatsapp_message_charge_for_per_appointment" class="form-control border-start-0 rounded-end-pill px-3" value="{{ $setting->whatsapp_message_charge_for_per_appointment ?? 0 }}" required>
+                        </div>
+                        <small class="text-muted mt-2 d-block px-2">WhatsApp message charge deducted per appointment.</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">WhatsApp Message Charge per Inquiry</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light rounded-start-pill border-end-0 px-3"><i class="bi bi-whatsapp"></i></span>
+                            <input type="number" step="0.01" min="0" name="whatsapp_message_charge_for_per_inquiry" class="form-control border-start-0 rounded-end-pill px-3" value="{{ $setting->whatsapp_message_charge_for_per_inquiry ?? 0 }}" required>
+                        </div>
+                        <small class="text-muted mt-2 d-block px-2">WhatsApp message charge deducted per inquiry.</small>
+                    </div>
                 </div>
 
                 <div class="mt-5 border-top pt-4 text-end">

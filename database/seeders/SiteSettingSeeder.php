@@ -22,6 +22,9 @@ class SiteSettingSeeder extends Seeder
                 'charge_place_order_on_pos' => 0.05,
                 'draw_credit_per_scratch' => 1.00,
                 'charge_per_quotation' => 1.00,
+                'whatsapp_message_charge_for_per_order' => 0,
+                'whatsapp_message_charge_for_per_appointment' => 0,
+                'whatsapp_message_charge_for_per_inquiry' => 0,
                 'payment_gateway' => 'cashfree',
             ]);
         }

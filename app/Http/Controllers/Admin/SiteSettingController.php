@@ -29,6 +29,9 @@ class SiteSettingController extends Controller
                 'charge_place_order_on_pos' => 'required|numeric|min:0',
                 'draw_credit_per_scratch' => 'required|integer|min:0',
                 'charge_per_quotation' => 'required|numeric|min:0',
+                'whatsapp_message_charge_for_per_order' => 'nullable|numeric|min:0',
+                'whatsapp_message_charge_for_per_appointment' => 'nullable|numeric|min:0',
+                'whatsapp_message_charge_for_per_inquiry' => 'nullable|numeric|min:0',
                 'payment_gateway' => 'required|in:' . implode(',', config('const.payment_gateway')),
             ];
 
@@ -49,6 +52,9 @@ class SiteSettingController extends Controller
             $setting->charge_place_order_on_pos = $request->charge_place_order_on_pos;
             $setting->draw_credit_per_scratch = $request->draw_credit_per_scratch;
             $setting->charge_per_quotation = $request->charge_per_quotation;
+            $setting->whatsapp_message_charge_for_per_order = $request->input('whatsapp_message_charge_for_per_order', $setting->whatsapp_message_charge_for_per_order ?? 0) ?? 0;
+            $setting->whatsapp_message_charge_for_per_appointment = $request->input('whatsapp_message_charge_for_per_appointment', $setting->whatsapp_message_charge_for_per_appointment ?? 0) ?? 0;
+            $setting->whatsapp_message_charge_for_per_inquiry = $request->input('whatsapp_message_charge_for_per_inquiry', $setting->whatsapp_message_charge_for_per_inquiry ?? 0) ?? 0;
             $setting->payment_gateway = $request->payment_gateway;
             $setting->save();
 

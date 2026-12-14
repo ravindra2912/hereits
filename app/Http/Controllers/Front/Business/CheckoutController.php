@@ -46,6 +46,7 @@ class CheckoutController extends Controller
         // Batch load products to calculate delivery charges and verify prices without querying inside loop
         $productIds = collect($cartItems)->pluck('id')->all();
         $products = Product::select('id', 'name', 'length', 'width', 'height', 'weight', 'sell_price', 'price', 'price_type')
+            ->with(['firstImage:id,product_id,image_url'])
             ->whereIn('id', $productIds)
             ->where('business_id', $business->id)
             ->get()
@@ -58,6 +59,7 @@ class CheckoutController extends Controller
             $item['qty'] = $qty;
             $product = $products->get($item['id']);
             if ($product) {
+                $item['image'] = $product->firstImage?->image_url ?? '';
                 if ($product->price_type === 'FixPrice') {
                     $unitPrice = (float) ($product->sell_price > 0 ? $product->sell_price : $product->price);
                     $item['price'] = $unitPrice;
