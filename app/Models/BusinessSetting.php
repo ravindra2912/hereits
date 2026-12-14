@@ -53,12 +53,18 @@ class BusinessSetting extends Model
         'other_state_shipping_charge_per_kg',
         'accept_online_payments',
         'accept_cash_on_delivery',
+        'order_whatsapp_alert',
+        'appointment_whatsapp_alert',
+        'inquiry_whatsapp_alert',
         'theme_setting',
     ];
 
     protected $casts = [
         'is_show_contact' => 'boolean',
         'is_private' => 'boolean',
+        'order_whatsapp_alert' => 'boolean',
+        'appointment_whatsapp_alert' => 'boolean',
+        'inquiry_whatsapp_alert' => 'boolean',
         'theme_setting' => 'array',
     ];
 
@@ -124,6 +130,9 @@ class BusinessSetting extends Model
             'razorpay_key_id' => $this->paymentConfiguration?->razorpay_key_id,
             'razorpay_key_secret' => null, // Never expose secret key to API responses or session; server code uses BusinessPaymentConfiguration model directly
             'accept_cash_on_delivery' => $this->accept_cash_on_delivery == '1' ? true : false,
+            'order_whatsapp_alert' => (bool) ($this->order_whatsapp_alert ?? false),
+            'appointment_whatsapp_alert' => (bool) ($this->appointment_whatsapp_alert ?? false),
+            'inquiry_whatsapp_alert' => (bool) ($this->inquiry_whatsapp_alert ?? false),
             'theme_setting' => $this->theme_setting ?? config('theme.default_theme_setting', []),
         ];
 

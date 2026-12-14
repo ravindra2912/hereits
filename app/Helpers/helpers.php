@@ -320,6 +320,15 @@ function getBusinessSettings($business_id = null, $forceRefresh = false)
         if (!property_exists($sessSettings, 'is_private')) {
             $sessSettings->is_private = true;
         }
+        if (!property_exists($sessSettings, 'order_whatsapp_alert')) {
+            $sessSettings->order_whatsapp_alert = false;
+        }
+        if (!property_exists($sessSettings, 'appointment_whatsapp_alert')) {
+            $sessSettings->appointment_whatsapp_alert = false;
+        }
+        if (!property_exists($sessSettings, 'inquiry_whatsapp_alert')) {
+            $sessSettings->inquiry_whatsapp_alert = false;
+        }
         if (!property_exists($sessSettings, 'theme_setting')) {
             $sessSettings->theme_setting = config('theme.default_theme_setting', []);
         }
@@ -354,6 +363,9 @@ function getBusinessSettings($business_id = null, $forceRefresh = false)
             'is_verified' => false,
             'is_private' => true,
             'accept_online_payments' => false,
+            'order_whatsapp_alert' => false,
+            'appointment_whatsapp_alert' => false,
+            'inquiry_whatsapp_alert' => false,
             'payment_method' => 'manual_upi',
             'online_payment_method' => 'manual_upi',
             'upi_id' => null,

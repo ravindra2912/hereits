@@ -131,6 +131,50 @@ class SettingController extends Controller
         return view('business.setting.business_configuration', compact('business', 'setting', 'paymentConfig'));
     }
 
+    public function businessWhatsappAlert(Request $request)
+    {
+        $businessId = getBusinessId();
+        $business = Business::select('id', 'name', 'slug', 'contact')->findOrFail($businessId);
+        $setting = getBusinessSettings($businessId);
+        $siteSetting = getSiteSetting();
+
+        return view('business.setting.business_whatsapp_alert', compact('business', 'setting', 'siteSetting'));
+    }
+
+    public function whatsappAlertUpdate(Request $request)
+    {
+        $success = false;
+        $message = 'Something went wrong!';
+        $redirect = route('business.setting.business.whatsapp_alert');
+
+        try {
+            $businessId = getBusinessId();
+            $update = BusinessSetting::firstOrNew(['business_id' => $businessId]);
+            $update->order_whatsapp_alert = $request->boolean('order_whatsapp_alert');
+            $update->appointment_whatsapp_alert = $request->boolean('appointment_whatsapp_alert');
+            $update->inquiry_whatsapp_alert = $request->boolean('inquiry_whatsapp_alert');
+            $update->save();
+
+            session()->forget('business_settings');
+            getBusinessSettings($businessId, true);
+
+            if (Auth::check()) {
+                Auth::user()->syncBusinessSessionData($businessId);
+            }
+
+            $success = true;
+            $message = 'WhatsApp alert settings updated successfully.';
+        } catch (\Exception $e) {
+            $message = checkResponse($e);
+        }
+
+        return response()->json([
+            'success' => $success,
+            'message' => $message,
+            'redirect' => $redirect,
+        ]);
+    }
+
     public function businessAboutUs(Request $request)
     {
         $business = Business::find(Auth::user()->business_id);

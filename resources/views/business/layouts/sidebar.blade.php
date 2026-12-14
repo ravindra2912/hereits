@@ -518,6 +518,7 @@
     @if(Auth::user()->role === 'Business')
     @php
     $isSettingsActive = request()->routeIs('business.setting.business.configuration')
+    || request()->routeIs('business.setting.business.whatsapp_alert')
     || request()->routeIs('business.setting.business.seo')
     || request()->routeIs('business.setting.business.about_us')
     || request()->routeIs('business.setting.business.timing')
@@ -538,6 +539,11 @@
           <a href="{{ route('business.setting.business.configuration') }}" class="sidebar-sub-link {{ request()->routeIs('business.setting.business.configuration') ? 'active' : '' }}">
             <i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i>
             <span>Configuration</span>
+          </a>
+
+          <a href="{{ route('business.setting.business.whatsapp_alert') }}" class="sidebar-sub-link {{ request()->routeIs('business.setting.business.whatsapp_alert') ? 'active' : '' }}">
+            <i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i>
+            <span>WhatsApp Alert</span>
           </a>
 
           <a href="{{ route('business.setting.business.seo') }}" class="sidebar-sub-link {{ request()->routeIs('business.setting.business.seo') ? 'active' : '' }}">

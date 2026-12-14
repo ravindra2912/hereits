@@ -178,6 +178,8 @@ Route::name('business.')->group(function () {
             Route::get('setting/business/seo', 'businessSeo')->name('setting.business.seo');
             Route::get('setting/business/share', 'businessShare')->name('setting.business.share');
             Route::get('setting/business/configuration', 'businessConfiguration')->name('setting.business.configuration');
+            Route::get('setting/business/whatsapp-alert', 'businessWhatsappAlert')->name('setting.business.whatsapp_alert');
+            Route::post('setting/business/whatsapp-alert', 'whatsappAlertUpdate')->name('setting.business.whatsapp_alert.update');
             Route::get('setting/business/about-us', 'businessAboutUs')->name('setting.business.about_us');
 
             Route::post('setting/business/profile/{id}', 'businessUpdate')->name('setting.business.update');
