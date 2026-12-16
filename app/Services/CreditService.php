@@ -492,6 +492,39 @@ class CreditService
     }
 
     /**
+     * Get WhatsApp message charge per inquiry from site settings.
+     *
+     * @return float
+     */
+    public function getInquiryWhatsappAlertCharge(): float
+    {
+        $siteSetting = getSiteSetting();
+        return (float) ($siteSetting->whatsapp_message_charge_for_per_inquiry ?? 0);
+    }
+
+    /**
+     * Deduct inquiry WhatsApp alert charge from business credit balance.
+     *
+     * @param int $businessId
+     * @param mixed $referenceId
+     * @return CreditHistory|null
+     */
+    public function deductInquiryWhatsappAlertCharge(int $businessId, $referenceId = null): ?CreditHistory
+    {
+        $charge = $this->getInquiryWhatsappAlertCharge();
+        if ($charge > 0) {
+            return $this->deductCredit(
+                $businessId,
+                $charge,
+                'inquiry',
+                "WhatsApp alert charge deducted for inquiry #{$referenceId}",
+                $referenceId
+            );
+        }
+        return null;
+    }
+
+    /**
      * Generic method to check if business has sufficient credit for a given charge.
      *
      * @param int $businessId

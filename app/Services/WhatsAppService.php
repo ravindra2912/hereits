@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\User;
+use App\Models\WhatsappContact;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -103,7 +106,6 @@ class WhatsAppService
 
             $errorData = is_array($responseBody) ? $responseBody : ['raw' => $responseBody];
             return $this->parseMetaError($status, $errorData, $formattedPhone, $payload);
-
         } catch (Exception $e) {
             Log::error("Meta WhatsApp API Exception: " . $e->getMessage(), [
                 'recipient' => $formattedPhone,
@@ -240,17 +242,19 @@ class WhatsAppService
             ];
         }
 
-        // Resolve template name: uses provided template, or configured OTP template from .env
-        $activeTemplate = $templateName ?: config('services.whatsapp.template_name');
+        $otpTemplate = config('whatsappTemplate.otp', []);
+
+        // Resolve template name: uses provided template, or configured OTP template constant
+        $activeTemplate = $templateName ?: ($otpTemplate['name'] ?? null);
 
         if (empty($activeTemplate)) {
             return [
                 'success' => false,
-                'message' => 'WhatsApp template name is required to send OTP. Please specify a template name or set META_WHATSAPP_OTP_TEMPLATE in .env.',
+                'message' => 'WhatsApp OTP template name is required. Please configure it in config/whatsappTemplate.php.',
             ];
         }
 
-        $activeLang = $language ?: config('services.whatsapp.template_lang', 'en_US');
+        $activeLang = $language ?: ($otpTemplate['language'] ?? 'en_US');
 
         // Build OTP components
         if (!empty($customComponents)) {
@@ -268,7 +272,7 @@ class WhatsAppService
                 ],
             ];
 
-            $buttonType = config('services.whatsapp.template_button_type');
+            $buttonType = $otpTemplate['button_type'] ?? null;
             if (empty($buttonType) && $activeTemplate === 'hereits_otp') {
                 $buttonType = 'url';
             }
@@ -518,5 +522,45 @@ class WhatsAppService
         }
 
         return $digits;
+    }
+
+    /**
+     * Check whether the 24-hour WhatsApp customer service window is open for a contact WhatsApp number (or user ID).
+     */
+    public function isWhatsAppWindowOpen(int|string|null $contact): bool
+    {
+        // return true;
+        if (empty($contact)) {
+            return false;
+        }
+
+        $digits = (string) preg_replace('/\D+/', '', (string) $contact);
+
+        $waCandidates = [];
+        if (strlen($digits) >= 10) {
+            $waCandidates = WhatsappContact::buildWaIdCandidates($digits);
+        } else {
+            $user = User::query()
+                ->select(['id', 'contact'])
+                ->find($contact);
+
+            if ($user !== null && !empty($user->contact)) {
+                $waCandidates = WhatsappContact::buildWaIdCandidates((string) $user->contact);
+            }
+        }
+
+        if ($waCandidates === []) {
+            return false;
+        }
+
+        $waContact = WhatsappContact::query()
+            ->select(['id', 'window_expires_at'])
+            ->whereIn('wa_id', $waCandidates)
+            ->orderByDesc('window_expires_at')
+            ->first();
+
+        return $waContact !== null
+            && $waContact->window_expires_at !== null
+            && Carbon::now('UTC')->lt($waContact->window_expires_at->copy()->utc());
     }
 }

@@ -2,19 +2,30 @@
 
 namespace App\Services;
 
+use App\Models\Business;
 use App\Models\BusinessInquiry;
 use App\Models\BusinessInquiryLog;
 use App\Models\BusinessInquirySource;
+use App\Models\BusinessSetting;
 use App\Models\User;
 use DomainException;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class BusinessInquiryService
 {
+    protected WhatsAppService $whatsAppService;
+    protected WhatsAppMessageContentService $whatsAppContentService;
+
     public function __construct(
-        protected CreditService $creditService
-    ) {}
+        protected CreditService $creditService,
+        ?WhatsAppService $whatsAppService = null,
+        ?WhatsAppMessageContentService $whatsAppContentService = null
+    ) {
+        $this->whatsAppService = $whatsAppService ?? app(WhatsAppService::class);
+        $this->whatsAppContentService = $whatsAppContentService ?? app(WhatsAppMessageContentService::class);
+    }
 
     /**
      * Create a new inquiry (e.g. from frontend or API).
@@ -32,7 +43,7 @@ class BusinessInquiryService
             ->values()
             ->all();
 
-        return DB::transaction(function () use ($data, $sources) {
+        $inquiry = DB::transaction(function () use ($data, $sources) {
             $inquiry = BusinessInquiry::create([
                 'business_id'      => $data['business_id'],
                 'user_id'          => $data['user_id'] ?? null,
@@ -69,6 +80,84 @@ class BusinessInquiryService
 
             return $inquiry->fresh(['sources', 'logs']);
         });
+
+        $this->sendInquiryWhatsappAlertIfEnabled($inquiry);
+
+        return $inquiry->fresh(['sources', 'logs']);
+    }
+
+    /**
+     * Send WhatsApp inquiry alert to business and deduct configured credit charge if enabled.
+     */
+    protected function sendInquiryWhatsappAlertIfEnabled(BusinessInquiry $inquiry): void
+    {
+        try {
+            $businessSetting = BusinessSetting::where('business_id', $inquiry->business_id)
+                ->select('id', 'business_id', 'inquiry_whatsapp_alert', 'credit')
+                ->first();
+
+            if (!$businessSetting || !$businessSetting->inquiry_whatsapp_alert) {
+                return;
+            }
+
+            $business = Business::select('id', 'owner_id', 'name', 'slug', 'contact')
+                ->with('owner:id,contact')
+                ->find($inquiry->business_id);
+
+            if (!$business) {
+                return;
+            }
+
+            $recipientPhone = trim((string) ($business->contact ?: $business->owner?->contact ?: ''));
+            if (empty($recipientPhone)) {
+                Log::warning('Inquiry WhatsApp alert skipped: business contact missing.', [
+                    'business_id' => $business->id,
+                    'inquiry_id' => $inquiry->id,
+                ]);
+                return;
+            }
+
+            $charge = $this->creditService->getInquiryWhatsappAlertCharge();
+            if ($charge > 0 && (float) $businessSetting->credit < $charge) {
+                Log::warning('Inquiry WhatsApp alert skipped: insufficient credit balance.', [
+                    'business_id' => $business->id,
+                    'inquiry_id' => $inquiry->id,
+                    'required_credits' => $charge,
+                    'available_credits' => (float) $businessSetting->credit,
+                ]);
+                return;
+            }
+
+            $content = $this->whatsAppContentService->buildInquiryAlert($inquiry, $business);
+
+            if ($this->whatsAppService->isWhatsAppWindowOpen($recipientPhone)) {
+                $result = $this->whatsAppService->sendTextMessage($recipientPhone, $content['text_body']);
+            } else {
+                $result = $this->whatsAppService->sendTemplate(
+                    $recipientPhone,
+                    $content['template_name'],
+                    $content['template_language'],
+                    $content['template_components']
+                );
+            }
+
+            if (!empty($result['success'])) {
+                if ($charge > 0) {
+                    $this->creditService->deductInquiryWhatsappAlertCharge($business->id, $inquiry->id);
+                }
+            } else {
+                Log::warning('Inquiry WhatsApp alert failed to send.', [
+                    'business_id' => $business->id,
+                    'inquiry_id' => $inquiry->id,
+                    'response' => $result,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Error sending inquiry WhatsApp alert: ' . $e->getMessage(), [
+                'inquiry_id' => $inquiry->id ?? null,
+                'exception' => $e,
+            ]);
+        }
     }
 
     /**
@@ -369,4 +458,3 @@ class BusinessInquiryService
         ]);
     }
 }
-

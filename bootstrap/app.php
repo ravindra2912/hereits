@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::prefix('business-manager')->group(base_path('routes/business.php'));
             Route::prefix('expert-manager')->group(base_path('routes/expert.php'));
             Route::prefix('pos-manager')->group(base_path('routes/pos.php'));
+            Route::middleware('api')->prefix('webhook')->group(base_path('routes/webhook.php'));
             Route::middleware('web')->group(base_path('routes/documents.php'));
             Route::middleware('web')->group(base_path('routes/web.php'));
         }
