@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Mockery;
 use Tests\TestCase;
 
@@ -104,25 +105,28 @@ class InquiryWhatsappAlertTest extends TestCase
             ->once()
             ->with($business->contact)
             ->andReturn(true);
-        $mockWhatsApp->shouldReceive('sendTextMessage')
+        $mockWhatsApp->shouldReceive('sendInteractiveCtaUrl')
             ->once()
-            ->withArgs(function (string $phone, string $message) use ($business) {
+            ->withArgs(function (string $phone, string $bodyText, string $buttonText, string $url, ?string $footerText) use ($business) {
                 $this->assertSame($business->contact, $phone);
-                $this->assertStringContainsString('📩 *New Product Inquiry (#', $message);
-                $this->assertStringContainsString("🏪 *Business:* {$business->name}", $message);
-                $this->assertStringContainsString('👤 *Customer:* ', $message);
-                $this->assertStringContainsString('📞 *Contact:* ', $message);
-                $this->assertStringContainsString('🛍️ *Items:* Premium Camera', $message);
-                $this->assertStringContainsString('📌 *Subject:* Bulk quote', $message);
-                $this->assertStringContainsString('💬 *Message:* Please share price for 10 units', $message);
-                $this->assertStringContainsString("🔗 *Manage Inquiry:*\n" . route('business.inquiries.index'), $message);
-                $this->assertStringEndsWith('_Powered by Hereits_', $message);
+                $this->assertStringContainsString('📩 *New Product Inquiry (#', $bodyText);
+                $this->assertStringContainsString("🏪 *Business:* {$business->name}", $bodyText);
+                $this->assertStringContainsString('👤 *Customer:* ', $bodyText);
+                $this->assertStringContainsString('📞 *Contact:* ', $bodyText);
+                $this->assertStringContainsString('🛍️ *Items:* Premium Camera', $bodyText);
+                $this->assertStringContainsString('📌 *Subject:* Bulk quote', $bodyText);
+                $this->assertStringContainsString('💬 *Message:* Please share price for 10 units', $bodyText);
+                $this->assertStringEndsWith('Tap below to view & manage this inquiry.', $bodyText);
+                $this->assertSame('Manage Inquiry', $buttonText);
+                $this->assertSame(route('business.inquiries.index'), $url);
+                $this->assertSame('Powered by Hereits', $footerText);
                 // Must keep customer contact masked before inquiry acceptance
-                $this->assertStringNotContainsString('9876543210', $message);
-                $this->assertStringContainsString('******3210', $message);
+                $this->assertStringNotContainsString('9876543210', $bodyText);
+                $this->assertStringContainsString('******3210', $bodyText);
                 return true;
             })
             ->andReturn(['success' => true, 'message' => 'Sent']);
+        $mockWhatsApp->shouldNotReceive('sendTextMessage');
         $mockWhatsApp->shouldNotReceive('sendTemplate');
         $this->app->instance(WhatsAppService::class, $mockWhatsApp);
 
@@ -140,6 +144,10 @@ class InquiryWhatsappAlertTest extends TestCase
         $response->assertStatus(200)->assertJson(['status' => 'success']);
         $inquiryId = $response->json('inquiry_id');
 
+        $this->assertDatabaseHas('business_inquiries', [
+            'id' => $inquiryId,
+            'is_whatsapp_alert' => 1,
+        ]);
         $this->assertDatabaseHas('business_settings', [
             'business_id' => $business->id,
             'credit' => 9.25,
@@ -163,6 +171,7 @@ class InquiryWhatsappAlertTest extends TestCase
 
         $mockWhatsApp = Mockery::mock(WhatsAppService::class);
         $mockWhatsApp->shouldNotReceive('isWhatsAppWindowOpen');
+        $mockWhatsApp->shouldNotReceive('sendInteractiveCtaUrl');
         $mockWhatsApp->shouldNotReceive('sendTextMessage');
         $mockWhatsApp->shouldNotReceive('sendTemplate');
         $this->app->instance(WhatsAppService::class, $mockWhatsApp);
@@ -177,6 +186,10 @@ class InquiryWhatsappAlertTest extends TestCase
 
         $response->assertStatus(200)->assertJson(['status' => 'success']);
 
+        $this->assertDatabaseHas('business_inquiries', [
+            'id' => $response->json('inquiry_id'),
+            'is_whatsapp_alert' => 0,
+        ]);
         $this->assertDatabaseHas('business_settings', [
             'business_id' => $business->id,
             'credit' => 10.00,
@@ -195,6 +208,7 @@ class InquiryWhatsappAlertTest extends TestCase
             ->once()
             ->with($business->contact)
             ->andReturn(false);
+        $mockWhatsApp->shouldNotReceive('sendInteractiveCtaUrl');
         $mockWhatsApp->shouldNotReceive('sendTextMessage');
         $mockWhatsApp->shouldReceive('sendTemplate')
             ->once()
@@ -211,6 +225,10 @@ class InquiryWhatsappAlertTest extends TestCase
 
         $response->assertStatus(200)->assertJson(['status' => 'success']);
 
+        $this->assertDatabaseHas('business_inquiries', [
+            'id' => $response->json('inquiry_id'),
+            'is_whatsapp_alert' => 0,
+        ]);
         $this->assertDatabaseHas('business_settings', [
             'business_id' => $business->id,
             'credit' => 10.00,
@@ -225,6 +243,7 @@ class InquiryWhatsappAlertTest extends TestCase
 
         $mockWhatsApp = Mockery::mock(WhatsAppService::class);
         $mockWhatsApp->shouldNotReceive('isWhatsAppWindowOpen');
+        $mockWhatsApp->shouldNotReceive('sendInteractiveCtaUrl');
         $mockWhatsApp->shouldNotReceive('sendTextMessage');
         $mockWhatsApp->shouldNotReceive('sendTemplate');
         $this->app->instance(WhatsAppService::class, $mockWhatsApp);
@@ -263,6 +282,7 @@ class InquiryWhatsappAlertTest extends TestCase
             ->once()
             ->with($business->contact)
             ->andReturn(false);
+        $mockWhatsApp->shouldNotReceive('sendInteractiveCtaUrl');
         $mockWhatsApp->shouldNotReceive('sendTextMessage');
         $mockWhatsApp->shouldReceive('sendTemplate')
             ->once()
@@ -270,11 +290,15 @@ class InquiryWhatsappAlertTest extends TestCase
                 $this->assertSame($business->contact, $phone);
                 $this->assertSame($expectedTemplate, $template);
                 $this->assertSame($expectedLang, $lang);
-                $this->assertCount(1, $components);
+                $this->assertCount(2, $components);
                 $this->assertSame('body', $components[0]['type']);
+                $this->assertSame('button', $components[1]['type']);
+                $this->assertSame('url', $components[1]['sub_type']);
+                $this->assertSame('0', $components[1]['index']);
+                $this->assertNotEmpty($components[1]['parameters'][0]['text']);
 
                 $params = array_column($components[0]['parameters'], 'text');
-                $this->assertCount(8, $params);
+                $this->assertCount(7, $params);
                 $this->assertStringStartsWith('Product Inquiry (#', $params[0]);
                 $this->assertSame($business->name, $params[1]);
                 $this->assertStringNotContainsString('Alice Wonder', $params[2]);
@@ -283,7 +307,6 @@ class InquiryWhatsappAlertTest extends TestCase
                 $this->assertSame('Premium Camera', $params[4]);
                 $this->assertSame('N/A', $params[5]);
                 $this->assertSame('Need price list', $params[6]);
-                $this->assertSame(route('business.inquiries.index'), $params[7]);
 
                 $renderedTemplate = implode("\n", [
                     "📩 *New {$params[0]}*",
@@ -295,10 +318,7 @@ class InquiryWhatsappAlertTest extends TestCase
                     "📌 *Subject:* {$params[5]}",
                     "💬 *Message:* {$params[6]}",
                     '',
-                    "🔗 *Manage Inquiry:*",
-                    $params[7],
-                    '',
-                    '_Powered by Hereits_',
+                    'Tap below to view & manage this inquiry.',
                 ]);
                 $this->assertStringContainsString("🛍️ *Items:* Premium Camera\n📌 *Subject:* N/A\n💬 *Message:* Need price list", $renderedTemplate);
 
@@ -319,9 +339,94 @@ class InquiryWhatsappAlertTest extends TestCase
 
         $response->assertStatus(200)->assertJson(['status' => 'success']);
 
+        $this->assertDatabaseHas('business_inquiries', [
+            'id' => $response->json('inquiry_id'),
+            'is_whatsapp_alert' => 1,
+        ]);
         $this->assertDatabaseHas('business_settings', [
             'business_id' => $business->id,
             'credit' => 9.25,
         ]);
+    }
+
+    public function test_inquiry_update_does_not_send_whatsapp_alert(): void
+    {
+        $setup = $this->createSetup(alertEnabled: true, creditBalance: 10.00, whatsappCharge: 0.75);
+        $business = $setup['business'];
+        $customer = $setup['customer'];
+        $product = $setup['product'];
+
+        $mockWhatsApp = Mockery::mock(WhatsAppService::class);
+        $mockWhatsApp->shouldReceive('isWhatsAppWindowOpen')
+            ->once()
+            ->with($business->contact)
+            ->andReturn(true);
+        $mockWhatsApp->shouldReceive('sendInteractiveCtaUrl')
+            ->once()
+            ->andReturn(['success' => true, 'message' => 'Sent']);
+        $mockWhatsApp->shouldNotReceive('sendTextMessage');
+        $mockWhatsApp->shouldNotReceive('sendTemplate');
+        $this->app->instance(WhatsAppService::class, $mockWhatsApp);
+
+        $response = $this->actingAs($customer, 'web')
+            ->postJson(route('business.inquiry.store', $business->slug), [
+                'name' => 'Status Tester',
+                'contact' => '9876543219',
+                'message' => 'Check status update alert',
+                'inquiry_type' => 'product',
+                'source_id' => $product->id,
+            ]);
+
+        $response->assertStatus(200);
+        $inquiryId = $response->json('inquiry_id');
+
+        $inquiry = \App\Models\BusinessInquiry::findOrFail($inquiryId);
+        $this->assertTrue((bool) $inquiry->is_whatsapp_alert);
+
+        app(\App\Services\BusinessInquiryService::class)->rejectInquiry($inquiry, 'Cannot fulfill');
+
+        $this->assertDatabaseHas('business_settings', [
+            'business_id' => $business->id,
+            'credit' => 9.25,
+        ]);
+    }
+
+    public function test_send_interactive_cta_url_posts_expected_meta_payload(): void
+    {
+        config([
+            'services.whatsapp.token' => 'test_meta_token',
+            'services.whatsapp.phone_number_id' => '104856382273296',
+            'services.whatsapp.api_version' => 'v25.0',
+        ]);
+
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response([
+                'messaging_product' => 'whatsapp',
+                'messages' => [['id' => 'wamid.cta_test_1']],
+            ], 200),
+        ]);
+
+        $result = app(WhatsAppService::class)->sendInteractiveCtaUrl(
+            '9876543210',
+            "📩 *New Inquiry*\nTap below to view.",
+            'Manage Inquiry',
+            'https://hereits.test/business-manager/inquiries',
+            'Powered by Hereits'
+        );
+
+        $this->assertTrue($result['success']);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $data['to'] === '919876543210'
+                && $data['type'] === 'interactive'
+                && $data['interactive']['type'] === 'cta_url'
+                && $data['interactive']['body']['text'] === "📩 *New Inquiry*\nTap below to view."
+                && $data['interactive']['footer']['text'] === 'Powered by Hereits'
+                && $data['interactive']['action']['name'] === 'cta_url'
+                && $data['interactive']['action']['parameters']['display_text'] === 'Manage Inquiry'
+                && $data['interactive']['action']['parameters']['url'] === 'https://hereits.test/business-manager/inquiries';
+        });
     }
 }

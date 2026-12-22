@@ -168,6 +168,77 @@ class WhatsAppService
      * @param array $components
      * @return array
      */
+    /**
+     * Send an interactive Call-To-Action URL button message via WhatsApp.
+     */
+    public function sendInteractiveCtaUrl(
+        string $recipientPhone,
+        string $bodyText,
+        string $buttonText,
+        string $url,
+        ?string $footerText = null,
+        ?string $headerText = null
+    ): array {
+        $formattedPhone = $this->formatPhoneNumber($recipientPhone);
+
+        if (empty($formattedPhone)) {
+            return [
+                'success' => false,
+                'message' => 'Recipient phone number is required.',
+            ];
+        }
+
+        if (trim($bodyText) === '' || trim($buttonText) === '' || trim($url) === '') {
+            return [
+                'success' => false,
+                'message' => 'Body text, button text, and URL are required for CTA URL message.',
+            ];
+        }
+
+        $interactive = [
+            'type' => 'cta_url',
+            'body' => [
+                'text' => $bodyText,
+            ],
+            'action' => [
+                'name' => 'cta_url',
+                'parameters' => [
+                    'display_text' => mb_substr(trim($buttonText), 0, 20),
+                    'url' => trim($url),
+                ],
+            ],
+        ];
+
+        if (!empty($headerText)) {
+            $interactive['header'] = [
+                'type' => 'text',
+                'text' => mb_substr(trim($headerText), 0, 60),
+            ];
+        }
+
+        if (!empty($footerText)) {
+            $interactive['footer'] = [
+                'text' => mb_substr(trim($footerText), 0, 60),
+            ];
+        }
+
+        return $this->sendMessage([
+            'to' => $formattedPhone,
+            'type' => 'interactive',
+            'interactive' => $interactive,
+        ]);
+    }
+
+    /**
+     * Send an approved template message via WhatsApp.
+     * Validates required info only: does not select default template if null.
+     *
+     * @param string $recipientPhone
+     * @param string|null $templateName
+     * @param string $language
+     * @param array $components
+     * @return array
+     */
     public function sendTemplate(
         string $recipientPhone,
         ?string $templateName,
@@ -529,7 +600,7 @@ class WhatsAppService
      */
     public function isWhatsAppWindowOpen(int|string|null $contact): bool
     {
-        // return true;
+        return true;
         if (empty($contact)) {
             return false;
         }

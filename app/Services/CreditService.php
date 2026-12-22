@@ -511,16 +511,81 @@ class CreditService
      */
     public function deductInquiryWhatsappAlertCharge(int $businessId, $referenceId = null): ?CreditHistory
     {
-        $charge = $this->getInquiryWhatsappAlertCharge();
+        return $this->deductWhatsappAlertCharge(
+            $businessId,
+            $this->getInquiryWhatsappAlertCharge(),
+            'inquiry',
+            "WhatsApp alert charge deducted for inquiry #{$referenceId}",
+            $referenceId
+        );
+    }
+
+    /**
+     * Get WhatsApp message charge per order from site settings.
+     */
+    public function getOrderWhatsappAlertCharge(): float
+    {
+        $siteSetting = getSiteSetting();
+        return (float) ($siteSetting->whatsapp_message_charge_for_per_order ?? 0);
+    }
+
+    /**
+     * Deduct one-time order WhatsApp alert charge from business credit balance.
+     *
+     * @param mixed $referenceId
+     */
+    public function deductOrderWhatsappAlertCharge(int $businessId, $referenceId = null): ?CreditHistory
+    {
+        return $this->deductWhatsappAlertCharge(
+            $businessId,
+            $this->getOrderWhatsappAlertCharge(),
+            'order',
+            "WhatsApp alert charge deducted for order #{$referenceId}",
+            $referenceId
+        );
+    }
+
+    /**
+     * Get WhatsApp message charge per appointment from site settings.
+     */
+    public function getAppointmentWhatsappAlertCharge(): float
+    {
+        $siteSetting = getSiteSetting();
+        return (float) ($siteSetting->whatsapp_message_charge_for_per_appointment ?? 0);
+    }
+
+    /**
+     * Deduct one-time appointment WhatsApp alert charge from business credit balance.
+     *
+     * @param mixed $referenceId
+     */
+    public function deductAppointmentWhatsappAlertCharge(int $businessId, $referenceId = null): ?CreditHistory
+    {
+        return $this->deductWhatsappAlertCharge(
+            $businessId,
+            $this->getAppointmentWhatsappAlertCharge(),
+            'appointment',
+            "WhatsApp alert charge deducted for appointment #{$referenceId}",
+            $referenceId
+        );
+    }
+
+    /**
+     * Shared helper to deduct a configured WhatsApp alert charge.
+     *
+     * @param mixed $referenceId
+     */
+    private function deductWhatsappAlertCharge(
+        int $businessId,
+        float $charge,
+        string $type,
+        string $description,
+        $referenceId = null
+    ): ?CreditHistory {
         if ($charge > 0) {
-            return $this->deductCredit(
-                $businessId,
-                $charge,
-                'inquiry',
-                "WhatsApp alert charge deducted for inquiry #{$referenceId}",
-                $referenceId
-            );
+            return $this->deductCredit($businessId, $charge, $type, $description, $referenceId);
         }
+
         return null;
     }
 

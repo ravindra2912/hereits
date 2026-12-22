@@ -14,28 +14,35 @@ use App\Mail\AppointmentCancelledMail;
 use App\Mail\AppointmentComplitedMail;
 use App\Mail\AppointmentConfirmationMail;
 use App\Models\BusinessSetting;
+use App\Services\CreditService;
 use App\Services\FirebaseNotificationService;
+use App\Services\WhatsAppMessageContentService;
+use App\Services\WhatsAppService;
+use App\Traits\SendsWhatsAppAlerts;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\TestStatus\Notice;
 
 class AppointmentBookingObserver
 {
+    use SendsWhatsAppAlerts;
     /**
      * Handle the AppointmentBooking "created" event.
      */
     public function created(AppointmentBooking $appointmentBooking): void
     {
         $appointment_details = AppointmentBooking::query()
-            ->select('id', 'token_number', 'business_id', 'expert_id', 'user_id', 'user_name', 'user_contact', 'slot_start_time', 'slot_end_time', 'booking_date', 'note', 'status')
+            ->select('id', 'token_number', 'business_id', 'expert_id', 'user_id', 'user_name', 'user_contact', 'slot_start_time', 'slot_end_time', 'booking_date', 'note', 'status', 'is_whatsapp_alert')
             ->with([
                 'expert:id,user_id,slug,is_appointment_book_with_time_slot',
                 'expert.user:id,first_name,last_name,email,fcm_token',
-                'business:id,owner_id,name,slug,address',
-                'user:id,first_name,email,fcm_token'
+                'business:id,owner_id,name,slug,address,contact',
+                'business.owner:id,contact',
+                'user:id,first_name,email,contact,fcm_token'
             ])
             ->find($appointmentBooking->id);
 
         if ($appointment_details) {
-            if ($appointment_details->user_id != null) {
+            if ($appointment_details->user_id != null && $appointment_details->expert) {
                 if ($appointment_details->expert->is_appointment_book_with_time_slot) {
                     if ($appointment_details->status == 'pending') {
                     } else if ($appointment_details->status == 'confirmed') {
@@ -91,6 +98,11 @@ class AppointmentBookingObserver
             //         data: ['event_type' => 'appointment_booking', 'id' => (string) $appointment_details->id]
             //     );
             // }
+
+            // 5. Send two-sided WhatsApp alerts (deducting credit once if enabled & sent)
+            if ($this->sendAppointmentCreatedWhatsappAlerts($appointment_details)) {
+                $appointmentBooking->forceFill(['is_whatsapp_alert' => true])->saveQuietly();
+            }
         }
 
         // BusinessSetting::find($appointment_details->business_id)->decrement('credit', 1);
@@ -107,14 +119,15 @@ class AppointmentBookingObserver
         //send mail
         if ($insert->wasChanged('status')) {
             $changes = $appointmentBooking->getChanges();
-            if (in_array($changes['status'], ['confirmed', 'in_progress', 'completed', 'cancel', 'cancel_by_user'])) {
+            if (in_array($changes['status'], ['pending', 'confirmed', 'in_progress', 'completed', 'cancel', 'cancel_by_user', 'auto_cancelled'])) {
                 $appointment_details = AppointmentBooking::query()
-                    ->select('id', 'token_number', 'business_id', 'expert_id', 'user_id', 'user_name', 'user_contact', 'slot_start_time', 'slot_end_time', 'booking_date', 'note', 'status')
+                    ->select('id', 'token_number', 'business_id', 'expert_id', 'user_id', 'user_name', 'user_contact', 'slot_start_time', 'slot_end_time', 'booking_date', 'note', 'status', 'is_whatsapp_alert')
                     ->with([
                         'expert:id,user_id,slug,is_appointment_book_with_time_slot',
                         'expert.user:id,first_name,last_name,email,fcm_token',
-                        'business:id,owner_id,name,slug,address',
-                        'user:id,first_name,email,notification_token,fcm_token'
+                        'business:id,owner_id,name,slug,address,contact',
+                        'business.owner:id,contact',
+                        'user:id,first_name,email,contact,notification_token,fcm_token'
                     ])
                     ->find($insert->id);
 
@@ -286,6 +299,9 @@ class AppointmentBookingObserver
                             }
                         }
                     }
+
+                    // 4. Send two-sided WhatsApp status update alerts if enabled on this appointment record
+                    $this->sendAppointmentStatusWhatsappAlerts($appointment_details);
                 }
             }
         }
@@ -313,5 +329,135 @@ class AppointmentBookingObserver
     public function forceDeleted(AppointmentBooking $appointmentBooking): void
     {
         //
+    }
+
+    /**
+     * Send both-side WhatsApp alerts on appointment creation, deducting one-time credit if enabled & sufficient.
+     */
+    private function sendAppointmentCreatedWhatsappAlerts(AppointmentBooking $appointment): bool
+    {
+        try {
+            if (!$appointment->business) {
+                return false;
+            }
+
+            $businessSetting = BusinessSetting::query()
+                ->select('id', 'business_id', 'appointment_whatsapp_alert', 'credit')
+                ->where('business_id', $appointment->business_id)
+                ->first();
+
+            if (!$businessSetting || !$businessSetting->appointment_whatsapp_alert) {
+                return false;
+            }
+
+            [$businessPhone, $customerPhone] = $this->resolveAppointmentWhatsappPhones($appointment);
+            if ($businessPhone === '' && $customerPhone === '') {
+                return false;
+            }
+
+            $creditService = app(CreditService::class);
+            $charge = $creditService->getAppointmentWhatsappAlertCharge();
+
+            if ($charge > 0 && (float) $businessSetting->credit < $charge) {
+                Log::warning('Appointment WhatsApp alert skipped: insufficient credit balance.', [
+                    'business_id' => $appointment->business_id,
+                    'appointment_id' => $appointment->id,
+                    'required_credits' => $charge,
+                    'available_credits' => (float) $businessSetting->credit,
+                ]);
+                return false;
+            }
+
+            $sent = $this->sendBothAppointmentWhatsappSides($appointment, $businessPhone, $customerPhone, 'created');
+            if ($sent && $charge > 0) {
+                $creditService->deductAppointmentWhatsappAlertCharge($appointment->business_id, $appointment->id);
+            }
+
+            return $sent;
+        } catch (\Throwable $e) {
+            Log::error('Error sending appointment created WhatsApp alert: ' . $e->getMessage(), [
+                'appointment_id' => $appointment->id ?? null,
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Send both-side WhatsApp alerts on appointment status update using only appointment_bookings.is_whatsapp_alert.
+     */
+    private function sendAppointmentStatusWhatsappAlerts(AppointmentBooking $appointment): void
+    {
+        try {
+            if (!$appointment->is_whatsapp_alert || !$appointment->business) {
+                return;
+            }
+
+            [$businessPhone, $customerPhone] = $this->resolveAppointmentWhatsappPhones($appointment);
+            if ($businessPhone === '' && $customerPhone === '') {
+                return;
+            }
+
+            $this->sendBothAppointmentWhatsappSides($appointment, $businessPhone, $customerPhone, 'status_updated');
+        } catch (\Throwable $e) {
+            Log::error('Error sending appointment status WhatsApp alert: ' . $e->getMessage(), [
+                'appointment_id' => $appointment->id ?? null,
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    private function sendBothAppointmentWhatsappSides(
+        AppointmentBooking $appointment,
+        string $businessPhone,
+        string $customerPhone,
+        string $event
+    ): bool {
+        $contentService = app(WhatsAppMessageContentService::class);
+        $whatsAppService = app(WhatsAppService::class);
+        $business = $appointment->business;
+
+        $businessContent = $businessPhone !== ''
+            ? $contentService->buildAppointmentBusinessAlert(
+                $appointment,
+                $business,
+                $event,
+                route('business.appointment.bookings.index')
+            )
+            : null;
+
+        $customerContent = $customerPhone !== ''
+            ? $contentService->buildAppointmentCustomerAlert(
+                $appointment,
+                $business,
+                $event,
+                route('account.booking.details', $appointment->id)
+            )
+            : null;
+
+        return $this->dispatchTwoSidedWhatsAppAlerts(
+            $whatsAppService,
+            $businessPhone,
+            $businessContent,
+            $customerPhone,
+            $customerContent,
+            [
+                'business_id' => $business->id,
+                'appointment_id' => $appointment->id,
+                'event' => $event,
+            ]
+        );
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function resolveAppointmentWhatsappPhones(AppointmentBooking $appointment): array
+    {
+        $businessPhone = trim((string) ($appointment->business?->contact ?: $appointment->business?->owner?->contact ?: ''));
+        $customerPhone = trim((string) ($appointment->user_contact ?: $appointment->user?->contact ?: ''));
+
+        return [$businessPhone, $customerPhone];
     }
 }

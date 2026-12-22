@@ -9,6 +9,10 @@ class AppointmentBooking extends Model
 {
     use SoftDeletes;
 
+    protected $casts = [
+        'is_whatsapp_alert' => 'boolean',
+    ];
+
     protected static function booted()
     {
         static::saved(function ($appointment) {

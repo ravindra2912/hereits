@@ -22,6 +22,7 @@ class BusinessInquiry extends Model
         'business_status',
         'credit_deducted',
         'credit_deducted_id',
+        'is_whatsapp_alert',
         'accepted_at',
         'contacted_at',
         'next_follow_up_at',
@@ -31,6 +32,7 @@ class BusinessInquiry extends Model
 
     protected $casts = [
         'credit_deducted' => 'boolean',
+        'is_whatsapp_alert' => 'boolean',
         'accepted_at' => 'datetime',
         'contacted_at' => 'datetime',
         'next_follow_up_at' => 'datetime',

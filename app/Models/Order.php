@@ -59,11 +59,13 @@ class Order extends Model
         'total',
         'notes',
         'payment_status',
-        'order_status'
+        'order_status',
+        'is_whatsapp_alert',
     ];
 
     protected $casts = [
         'is_pf' => 'boolean',
+        'is_whatsapp_alert' => 'boolean',
         'packing_charge' => 'decimal:2',
         'shipping_charge' => 'decimal:2',
         'subtotal' => 'decimal:2',

@@ -3,15 +3,21 @@
 namespace App\Observers;
 
 use App\Models\Business;
+use App\Models\BusinessSetting;
 use App\Models\BusinessUser;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\CreditService;
 use App\Services\FirebaseNotificationService;
+use App\Services\WhatsAppMessageContentService;
+use App\Services\WhatsAppService;
+use App\Traits\SendsWhatsAppAlerts;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class OrderObserver
 {
+    use SendsWhatsAppAlerts;
     /**
      * Handle the Order "created" event.
      */
@@ -83,6 +89,11 @@ class OrderObserver
                     redirectUrl: $recipient['redirect_url'],
                     data: $baseData
                 );
+            }
+
+            // 4. Send two-sided WhatsApp alerts (deducting credit once if enabled & sent)
+            if ($this->sendOrderCreatedWhatsappAlerts($orderDetails, $business, $customerUser)) {
+                $order->forceFill(['is_whatsapp_alert' => true])->saveQuietly();
             }
         } catch (\Throwable $e) {
             Log::error('Error sending order created notifications: ' . $e->getMessage(), [
@@ -292,6 +303,9 @@ class OrderObserver
                 data: $data
             );
         }
+
+        // 4. Send two-sided WhatsApp status update alerts if enabled on this order record
+        $this->sendOrderStatusWhatsappAlerts($order, $business, $customerUser);
     }
 
     /**
@@ -554,13 +568,15 @@ class OrderObserver
                 'customer_contact',
                 'total',
                 'payment_status',
-                'order_status'
+                'order_status',
+                'is_whatsapp_alert'
             )
             ->with([
-                'business:id,owner_id,name,slug',
-                'customer:id,first_name,last_name,email,fcm_token,status',
+                'business:id,owner_id,name,slug,contact',
+                'business.owner:id,contact',
+                'customer:id,first_name,last_name,email,contact,fcm_token,status',
                 'businessCustomer:id,customer_id',
-                'businessCustomer.customer:id,first_name,last_name,email,fcm_token,status',
+                'businessCustomer.customer:id,first_name,last_name,email,contact,fcm_token,status',
                 'assignedTo:id,first_name,last_name,fcm_token,status',
             ])
             ->find($orderId);
@@ -764,5 +780,126 @@ class OrderObserver
             'web' => 'Web',
             default => 'Store',
         };
+    }
+
+    /**
+     * Send both-side WhatsApp alerts on order creation, deducting one-time credit if enabled & sufficient.
+     */
+    private function sendOrderCreatedWhatsappAlerts(Order $order, Business $business, ?User $customerUser): bool
+    {
+        try {
+            $businessSetting = BusinessSetting::query()
+                ->select('id', 'business_id', 'order_whatsapp_alert', 'credit')
+                ->where('business_id', $business->id)
+                ->first();
+
+            if (!$businessSetting || !$businessSetting->order_whatsapp_alert) {
+                return false;
+            }
+
+            [$businessPhone, $customerPhone] = $this->resolveOrderWhatsappPhones($order, $business, $customerUser);
+            if ($businessPhone === '' && $customerPhone === '') {
+                return false;
+            }
+
+            $creditService = app(CreditService::class);
+            $charge = $creditService->getOrderWhatsappAlertCharge();
+
+            if ($charge > 0 && (float) $businessSetting->credit < $charge) {
+                Log::warning('Order WhatsApp alert skipped: insufficient credit balance.', [
+                    'business_id' => $business->id,
+                    'order_id' => $order->id,
+                    'required_credits' => $charge,
+                    'available_credits' => (float) $businessSetting->credit,
+                ]);
+                return false;
+            }
+
+            $sent = $this->sendBothOrderWhatsappSides($order, $business, $businessPhone, $customerPhone, 'created');
+            if ($sent && $charge > 0) {
+                $creditService->deductOrderWhatsappAlertCharge($business->id, $order->id);
+            }
+
+            return $sent;
+        } catch (\Throwable $e) {
+            Log::error('Error sending order created WhatsApp alert: ' . $e->getMessage(), [
+                'order_id' => $order->id ?? null,
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Send both-side WhatsApp alerts on order status update using only orders.is_whatsapp_alert.
+     */
+    private function sendOrderStatusWhatsappAlerts(Order $order, Business $business, ?User $customerUser): void
+    {
+        try {
+            if (!$order->is_whatsapp_alert) {
+                return;
+            }
+
+            [$businessPhone, $customerPhone] = $this->resolveOrderWhatsappPhones($order, $business, $customerUser);
+            if ($businessPhone === '' && $customerPhone === '') {
+                return;
+            }
+
+            $this->sendBothOrderWhatsappSides($order, $business, $businessPhone, $customerPhone, 'status_updated');
+        } catch (\Throwable $e) {
+            Log::error('Error sending order status WhatsApp alert: ' . $e->getMessage(), [
+                'order_id' => $order->id ?? null,
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    private function sendBothOrderWhatsappSides(
+        Order $order,
+        Business $business,
+        string $businessPhone,
+        string $customerPhone,
+        string $event
+    ): bool {
+        $contentService = app(WhatsAppMessageContentService::class);
+        $whatsAppService = app(WhatsAppService::class);
+
+        $businessContent = $businessPhone !== ''
+            ? $contentService->buildOrderBusinessAlert($order, $business, $event, $this->getBusinessOrderUrl($business->id, $order->id))
+            : null;
+
+        $customerContent = $customerPhone !== ''
+            ? $contentService->buildOrderCustomerAlert($order, $business, $event, route('account.order.details', $order->id))
+            : null;
+
+        return $this->dispatchTwoSidedWhatsAppAlerts(
+            $whatsAppService,
+            $businessPhone,
+            $businessContent,
+            $customerPhone,
+            $customerContent,
+            [
+                'business_id' => $business->id,
+                'order_id' => $order->id,
+                'event' => $event,
+            ]
+        );
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function resolveOrderWhatsappPhones(Order $order, Business $business, ?User $customerUser): array
+    {
+        $businessPhone = trim((string) ($business->contact ?: $business->owner?->contact ?: ''));
+        $customerPhone = trim((string) (
+            $order->customer_contact
+            ?: $customerUser?->contact
+            ?: $order->businessCustomer?->customer?->contact
+            ?: ''
+        ));
+
+        return [$businessPhone, $customerPhone];
     }
 }

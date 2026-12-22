@@ -21,5 +21,34 @@ return [
         'name' => 'hereits_inquiry_alert',
         'language' => 'en_in',
         'button_type' => 'url',
+        'button_text' => 'Manage Inquiry',
+    ],
+
+    'order_business_alert' => [
+        'name' => 'hereits_order_business_alert',
+        'language' => 'en_in',
+        'button_type' => 'url',
+        'button_text' => 'View Order',
+    ],
+
+    'order_customer_alert' => [
+        'name' => 'hereits_order_customer_alert',
+        'language' => 'en_in',
+        'button_type' => 'url',
+        'button_text' => 'View Order',
+    ],
+
+    'appointment_business_alert' => [
+        'name' => 'hereits_appointment_business_alert',
+        'language' => 'en_in',
+        'button_type' => 'url',
+        'button_text' => 'View Booking',
+    ],
+
+    'appointment_customer_alert' => [
+        'name' => 'hereits_appointment_customer_alert',
+        'language' => 'en_in',
+        'button_type' => 'url',
+        'button_text' => 'View Booking',
     ],
 ];

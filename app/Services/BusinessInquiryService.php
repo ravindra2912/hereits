@@ -8,6 +8,7 @@ use App\Models\BusinessInquiryLog;
 use App\Models\BusinessInquirySource;
 use App\Models\BusinessSetting;
 use App\Models\User;
+use App\Traits\SendsWhatsAppAlerts;
 use DomainException;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Log;
 
 class BusinessInquiryService
 {
+    use SendsWhatsAppAlerts;
+
     protected WhatsAppService $whatsAppService;
     protected WhatsAppMessageContentService $whatsAppContentService;
 
@@ -129,22 +132,13 @@ class BusinessInquiryService
             }
 
             $content = $this->whatsAppContentService->buildInquiryAlert($inquiry, $business);
-
-            if ($this->whatsAppService->isWhatsAppWindowOpen($recipientPhone)) {
-                $result = $this->whatsAppService->sendTextMessage($recipientPhone, $content['text_body']);
-            } else {
-                $result = $this->whatsAppService->sendTemplate(
-                    $recipientPhone,
-                    $content['template_name'],
-                    $content['template_language'],
-                    $content['template_components']
-                );
-            }
+            $result = $this->dispatchWhatsAppAlertContent($this->whatsAppService, $recipientPhone, $content);
 
             if (!empty($result['success'])) {
                 if ($charge > 0) {
                     $this->creditService->deductInquiryWhatsappAlertCharge($business->id, $inquiry->id);
                 }
+                $inquiry->forceFill(['is_whatsapp_alert' => true])->saveQuietly();
             } else {
                 Log::warning('Inquiry WhatsApp alert failed to send.', [
                     'business_id' => $business->id,
